@@ -40,8 +40,6 @@ brew "gh"
 brew "lazygit"
 brew "lefthook"
 brew "mkcert"
-brew "pandoc"
-brew "typos-cli"
 brew "opencode"
 brew "heroku"               # deploys; gitconfig credential helper
 
