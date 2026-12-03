@@ -1,7 +1,0 @@
-name: dotfiles
-root: ~/code/dotfiles
-
-windows:
-  - editor: vim
-  - server:
-  - vifm: vifm

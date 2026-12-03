@@ -23,7 +23,7 @@ The script picks what to link from `uname -s`:
 | Terminal | `alacritty.toml` | Omarchy's |
 | Desktop | | `config/hypr`, `config/starship.toml` |
 | tmux | `tmux.conf` linked to `~/.tmux.conf` | Omarchy's `~/.config/tmux/tmux.conf`, plus one line sourcing `tmux.conf` |
-| Both | `aliases`, `gitconfig`, `vim/vimrc`, `config/herdr`, `tmuxinator/` | same |
+| Both | `aliases`, `gitconfig`, `vim/vimrc`, `config/herdr` | same |
 
 ## Tools
 
@@ -32,12 +32,9 @@ The script picks what to link from `uname -s`:
 - [tmux](https://github.com/tmux/tmux) is a terminal multiplexer: it enables a number of terminals to be created, accessed, and controlled from a single screen.
 - [lazygit](https://github.com/jesseduffield/lazygit) simple terminal UI for git commands.
 - [Overmind](https://github.com/DarthSim/overmind) is a process manager for Procfile-based applications and tmux.
-- [Tmuxinator](https://github.com/tmuxinator/tmuxinator) creates and manages tmux sessions easily.
 - [fzf](https://github.com/junegunn/fzf) is a general-purpose command-line fuzzy finder.
-- [httpie](https://httpie.io/) is a command-line HTTP client.
 - [Vifm](https://vifm.info/) is a file manager with curses interface, which provides Vi[m]-like environment for managing objects within file systems.
 - [Maccy](https://github.com/p0deje/Maccy) is a lightweight clipboard manager for macOS.
-- [tldr](https://github.com/tldr-pages/tldr) is a collection of community-maintained help pages for command-line tools.
 - [ripgrep](https://github.com/BurntSushi/ripgrep) a code searching tool, with a focus on speed.
 - [eza](https://github.com/eza-community/eza) a modern replacement for `ls`.
 - [bat](https://github.com/sharkdp/bat) a `cat` clone with syntax highlighting and Git integration.

@@ -10,7 +10,6 @@ alias ...="cd ../.."
 alias ....="cd ../../.."
 alias .....="cd ../../../.."
 alias cddot="cd ~/code/dotfiles/"
-alias cdfn="cd ~/code/rails/fiscalnote-reporting/"
 
 # Git
 alias g='git'
@@ -42,11 +41,6 @@ alias rc='rails console'
 alias seed='rails db:seed'
 alias dbmr='rails db:migrate:reset'
 alias rubo='bundle exec rubocop -a'
-
-# Tmuxinator
-alias muxfn='tmuxinator start rails fiscalnote-reporting'
-alias muxdot='tmuxinator start dotfiles'
-alias muxr='tmuxinator start rails'
 
 # Ctags
 alias cctags='ctags -R .'

@@ -89,9 +89,9 @@ link git_template             "$HOME/.git_template"
 link vim/vimrc                "$HOME/.vimrc"
 link config/herdr/config.toml "$HOME/.config/herdr/config.toml"
 link config/herdr/navigate.sh "$HOME/.config/herdr/navigate.sh"
-link tmuxinator/dotfiles.yml  "$HOME/.config/tmuxinator/dotfiles.yml"
-link tmuxinator/rails.yml     "$HOME/.config/tmuxinator/rails.yml"
 prune "$HOME/.fzf.bash"
+prune "$HOME/.config/tmuxinator/dotfiles.yml"
+prune "$HOME/.config/tmuxinator/rails.yml"
 
 case "$OS" in
   Darwin)
@@ -186,6 +186,5 @@ NEXT
   Linux) cat <<'NEXT' ;;
   Not handled here, by design. Omarchy does not ship these:
     - omarchy-pkg-add vim git-delta ctags vifm   (vimrc, gitconfig pager, git hooks)
-    - tmuxinator is AUR-only: omarchy-pkg-aur-add tmuxinator
 NEXT
 esac

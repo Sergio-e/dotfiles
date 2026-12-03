@@ -23,15 +23,12 @@ brew "eza"                  # aliases: ls / l / la / lsd
 brew "bat"                  # bash_profile: MANPAGER
 brew "fd"
 brew "sd"
-brew "tldr"
 brew "bottom"
 brew "glow"
-brew "httpie"
 
 # Editor / terminal / multiplexer ---------------------------------------
 brew "vim"                  # primary editor; ~/.vimrc -> vim/vimrc
 brew "tmux"                 # tmux.conf, prefix C-s
-brew "tmuxinator"           # tmuxinator/*.yml
 brew "vifm"
 brew "universal-ctags"      # aliases `cctags`, git_template/hooks/ctags
 brew "jq"                   # config/herdr/navigate.sh
@@ -45,24 +42,16 @@ brew "lefthook"
 brew "mkcert"
 brew "pandoc"
 brew "typos-cli"
-brew "sqlite-utils"
-brew "oha"
-brew "exercism"
 brew "anomalyco/tap/opencode"
-brew "pipx"                  # poetry and visidata live in pipx venvs
 
 # Ruby / Rails ----------------------------------------------------------
 brew "rbenv"                # bash_profile: eval "$(rbenv init -)"
-brew "overmind"             # tmuxinator/rails.yml
+brew "overmind"             # bin/dev runs Procfile.dev
 
 # Databases -------------------------------------------------------------
 brew "postgresql@17"        # keg-only; bash_profile puts its bin on PATH
 brew "pgvector"
-brew "libpq"                # keg-only, and overlaps postgresql@17's psql;
-                            # kept for building pg client libs against
 brew "redis"
-brew "memcached"
-brew "mongosh"
 
 # Apps ------------------------------------------------------------------
 cask "microsoft-word"
