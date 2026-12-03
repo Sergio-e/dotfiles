@@ -85,12 +85,12 @@ step "Linking dotfiles"
 link aliases                  "$HOME/.aliases"
 link gitconfig                "$HOME/.gitconfig"
 link gitignore                "$HOME/.gitignore"
-link git_template             "$HOME/.git_template"
 link vim/vimrc                "$HOME/.vimrc"
 link config/herdr/config.toml "$HOME/.config/herdr/config.toml"
 link config/herdr/navigate.sh "$HOME/.config/herdr/navigate.sh"
 link config/starship.toml    "$HOME/.config/starship.toml"
 prune "$HOME/.fzf.bash"
+prune "$HOME/.git_template"
 prune "$HOME/.config/tmuxinator/dotfiles.yml"
 prune "$HOME/.config/tmuxinator/rails.yml"
 
@@ -186,6 +186,6 @@ case "$OS" in
 NEXT
   Linux) cat <<'NEXT' ;;
   Not handled here, by design. Omarchy does not ship these:
-    - omarchy-pkg-add vim git-delta ctags vifm   (vimrc, gitconfig pager, git hooks)
+    - omarchy-pkg-add vim git-delta vifm   (vimrc, gitconfig pager)
 NEXT
 esac

@@ -30,8 +30,8 @@ brew "vim"                  # primary editor; ~/.vimrc -> vim/vimrc
 brew "tmux"                 # tmux.conf, prefix C-s
 brew "herdr"                # agent multiplexer; config/herdr
 brew "vifm"
-brew "universal-ctags"      # aliases `cctags`, git_template/hooks/ctags
 brew "jq"                   # config/herdr/navigate.sh
+brew "lazydocker"
 cask "ghostty"              # config/ghostty/config.ghostty
 cask "font-fira-code-nerd-font"  # the font Ghostty uses
 

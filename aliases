@@ -42,9 +42,6 @@ alias seed='rails db:seed'
 alias dbmr='rails db:migrate:reset'
 alias rubo='bundle exec rubocop -a'
 
-# Ctags
-alias cctags='ctags -R .'
-
 # opencode
 alias oco='OPENCODE_CONFIG_CONTENT='\''{"provider":{"openai":{"models":{"gpt-6-astra":{"options":{"reasoningEffort":"xhigh"}}}}}}'\'' opencode -m openai/gpt-6-astra'
 alias ocg='opencode -m google/gemini-4-argon'

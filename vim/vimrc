@@ -237,10 +237,6 @@ nnoremap <Leader><space> :noh<cr>
 nnoremap <Leader>ac :tabnew app/controllers/application_controller.rb<cr>
 nnoremap <Leader>um :tabnew app/models/user.rb<cr>
 
-" ctags
-nnoremap <Leader>l <C-]>
-nnoremap <Leader>ll g]
-
 " }}}
 
 " Visual mode ---{{{

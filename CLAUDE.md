@@ -12,7 +12,7 @@ Personal dotfiles repo used on both macOS and Omarchy (Arch Linux). Config files
 
 - `bash_profile` — macOS shell config (Homebrew, completion, mise); sources `~/.{aliases,extra}`; starship prompt last
 - `bashrc` — Omarchy shell additions, sourced from the end of `~/.bashrc`; sources `~/.{aliases,extra}`
-- `aliases` — Shell aliases and small functions shared by both (navigation, git, Rails, ctags, opencode, claude)
+- `aliases` — Shell aliases and small functions shared by both (navigation, git, Rails, opencode, claude)
 - `vim/vimrc` — Vim config (vim-plug, gruvbox theme, ALE linting, vim-rspec, fzf)
 - `nvim/` — Neovim config (Lua-based, packer, LSP via mason/lspconfig)
 - `tmux.conf` — Tmux config (prefix: `C-s`, gruvbox theme, vim-tmux-navigator, TPM plugins)
