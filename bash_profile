@@ -19,6 +19,8 @@ export MANPAGER="sh -c 'col -bx | bat -l man -p'"
 # Set PATH, MANPATH, etc., for Homebrew.
 eval "$(/opt/homebrew/bin/brew shellenv)"
 export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH" # keg-only: psql, pg_config
+# `brew bundle` would otherwise upgrade everything, pinned pgvector included.
+export HOMEBREW_BUNDLE_NO_UPGRADE=1
 
 # ~/.extra is for settings that should not be committed.
 for file in ~/.{bash_prompt,aliases,extra}; do
