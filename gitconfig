@@ -31,6 +31,8 @@
   conflictStyle = zdiff3
 [diff]
   algorithm = histogram
+  colorMoved = default                    # moved code shows as moved, not deleted + added
+  colorMovedWS = allow-indentation-change
 [branch]
   sort = -committerdate
 [fetch]
