@@ -1,3 +1,7 @@
+# PROMPT_COMMAND calls functions defined further down. Drop any inherited
+# copy so a startup cut short by Ctrl-C can't call them before they exist.
+unset PROMPT_COMMAND
+
 # Add `~/bin` to the `$PATH`
 export PATH="$HOME/code/dotfiles/bin:$PATH";
 
@@ -48,7 +52,7 @@ elif [[ $NVM_DIRTY = true ]]; then
 fi
 }
 
-export PROMPT_COMMAND=enter_directory
+PROMPT_COMMAND=enter_directory
 ### NVM
 
 # Case-insensitive globbing (used in pathname expansion)
@@ -78,7 +82,7 @@ fi;
 
 # Share history across panes: append this shell's new lines, then read
 # what other shells have appended since the last prompt.
-export PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND ;} history -a; history -n"
+PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND ;} history -a; history -n"
 
 eval "$(rbenv init -)"
 eval "$(zoxide init bash)"
