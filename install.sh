@@ -89,6 +89,7 @@ link git_template             "$HOME/.git_template"
 link vim/vimrc                "$HOME/.vimrc"
 link config/herdr/config.toml "$HOME/.config/herdr/config.toml"
 link config/herdr/navigate.sh "$HOME/.config/herdr/navigate.sh"
+link config/starship.toml    "$HOME/.config/starship.toml"
 prune "$HOME/.fzf.bash"
 prune "$HOME/.config/tmuxinator/dotfiles.yml"
 prune "$HOME/.config/tmuxinator/rails.yml"
@@ -96,17 +97,17 @@ prune "$HOME/.config/tmuxinator/rails.yml"
 case "$OS" in
   Darwin)
     link bash_profile         "$HOME/.bash_profile"
-    link bash_prompt          "$HOME/.bash_prompt"
     link tmux.conf            "$HOME/.tmux.conf"
     link nvim                 "$HOME/.config/nvim"
     link config/mise/config.toml "$HOME/.config/mise/config.toml"
     link alacritty.toml       "$HOME/.config/alacritty/alacritty.toml"
+    link config/ghostty/config.ghostty "$HOME/.config/ghostty/config.ghostty"
+    prune "$HOME/.bash_prompt"
     ;;
   Linux)
-    # Omarchy owns the shell rc, the prompt, the terminal and the editor
-    # setup, so only the desktop configs are linked.
+    # Omarchy owns the shell rc, the terminal and the editor setup, so only
+    # the desktop configs are linked.
     link config/hypr          "$HOME/.config/hypr"
-    link config/starship.toml "$HOME/.config/starship.toml"
     hook "$HOME/.bashrc" "[ -f \"$DOTFILES/bashrc\" ] && source \"$DOTFILES/bashrc\""
     # tmux reads ~/.tmux.conf first and ~/.config/tmux/tmux.conf (Omarchy's)
     # second, so a ~/.tmux.conf link loses every setting both files make,

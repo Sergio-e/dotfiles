@@ -6,12 +6,11 @@
 # not with `brew bundle dump` - that pulls in every leaf and undoes the
 # curation.
 
-tap "anomalyco/tap"
-
 # Shell -----------------------------------------------------------------
 # bash 5.x as the login shell. macOS still ships bash 3.2.
 brew "bash"
 brew "bash-completion@2"
+brew "starship"             # prompt; config/starship.toml
 
 # Core CLI --------------------------------------------------------------
 brew "git"                  # newer than Xcode's, and gitconfig assumes it
@@ -29,11 +28,12 @@ brew "glow"
 # Editor / terminal / multiplexer ---------------------------------------
 brew "vim"                  # primary editor; ~/.vimrc -> vim/vimrc
 brew "tmux"                 # tmux.conf, prefix C-s
+brew "herdr"                # agent multiplexer; config/herdr
 brew "vifm"
 brew "universal-ctags"      # aliases `cctags`, git_template/hooks/ctags
 brew "jq"                   # config/herdr/navigate.sh
-cask "alacritty"            # alacritty.toml
-cask "font-fira-code-nerd-font"  # the font alacritty.toml asks for
+cask "ghostty"              # config/ghostty/config.ghostty
+cask "font-fira-code-nerd-font"  # the font Ghostty uses
 
 # Dev tooling -----------------------------------------------------------
 brew "gh"
@@ -42,7 +42,8 @@ brew "lefthook"
 brew "mkcert"
 brew "pandoc"
 brew "typos-cli"
-brew "anomalyco/tap/opencode"
+brew "opencode"
+brew "heroku"               # deploys; gitconfig credential helper
 
 # Ruby / Rails ----------------------------------------------------------
 brew "mise"                 # Ruby and Node; config/mise/config.toml

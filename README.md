@@ -18,17 +18,19 @@ The script picks what to link from `uname -s`:
 
 | | macOS | Omarchy |
 | --- | --- | --- |
-| Shell | `bash_profile`, `bash_prompt` | Omarchy's `~/.bashrc`, plus one line sourcing `bashrc` |
+| Shell | `bash_profile` | Omarchy's `~/.bashrc`, plus one line sourcing `bashrc` |
 | Packages | `Brewfile` | preinstalled; the script lists the few that are not |
 | Ruby, Node | `config/mise/config.toml`, then `mise install` | Omarchy's mise |
-| Terminal | `alacritty.toml` | Omarchy's |
-| Desktop | | `config/hypr`, `config/starship.toml` |
+| Terminal | `config/ghostty` | Omarchy's |
+| Desktop | | `config/hypr` |
 | tmux | `tmux.conf` linked to `~/.tmux.conf` | Omarchy's `~/.config/tmux/tmux.conf`, plus one line sourcing `tmux.conf` |
-| Both | `aliases`, `gitconfig`, `vim/vimrc`, `config/herdr` | same |
+| Both | `aliases`, `gitconfig`, `vim/vimrc`, `config/herdr`, `config/starship.toml` | same |
 
 ## Tools
 
-- [Alacritty](https://github.com/alacritty/alacritty) - A fast, cross-platform, OpenGL terminal emulator
+- [Ghostty](https://ghostty.org) is a fast, native terminal emulator.
+- [starship](https://starship.rs) is the shell prompt.
+- [herdr](https://herdr.dev) runs coding agents side by side.
 - [mise](https://mise.jdx.dev) manages the Ruby and Node versions.
 - [Vim](https://github.com/vim/vim) is a highly configurable text editor built to make creating and changing any kind of text very efficient.
 - [tmux](https://github.com/tmux/tmux) is a terminal multiplexer: it enables a number of terminals to be created, accessed, and controlled from a single screen.

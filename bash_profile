@@ -23,7 +23,7 @@ export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH" # keg-only: psql, pg_con
 export HOMEBREW_BUNDLE_NO_UPGRADE=1
 
 # ~/.extra is for settings that should not be committed.
-for file in ~/.{bash_prompt,aliases,extra}; do
+for file in ~/.{aliases,extra}; do
 	[ -r "$file" ] && [ -f "$file" ] && source "$file";
 done;
 unset file;
@@ -36,6 +36,12 @@ shopt -s nocaseglob;
 
 # Append to the Bash history file, rather than overwriting it
 shopt -s histappend;
+
+# Keep a long, timestamped history; skip duplicates and lines starting with a space
+HISTSIZE=100000
+HISTFILESIZE=100000
+HISTCONTROL=ignoreboth
+HISTTIMEFORMAT='%F %T '
 
 # Autocorrect typos in path names when using `cd`
 shopt -s cdspell;
@@ -69,3 +75,6 @@ if declare -F __git_complete > /dev/null; then
 fi;
 
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+
+# Prompt (config/starship.toml). Keep last: it wraps PROMPT_COMMAND.
+eval "$(starship init bash)"

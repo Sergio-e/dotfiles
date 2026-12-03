@@ -20,6 +20,25 @@
   editor = vim
   excludesfile = ~/.gitignore
   pager = delta
+[push]
+  autoSetupRemote = true
+[pull]
+  rebase = true
+[rebase]
+  autoStash = true
+  updateRefs = true
+[rerere]
+  enabled = true
+[merge]
+  conflictStyle = zdiff3
+[diff]
+  algorithm = histogram
+[branch]
+  sort = -committerdate
+[fetch]
+  prune = true
+[commit]
+  verbose = true
 
 [interactive]
     diffFilter = delta --color-only --features=interactive

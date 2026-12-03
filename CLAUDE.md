@@ -6,13 +6,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Personal dotfiles repo used on both macOS and Omarchy (Arch Linux). Config files are symlinked from this repo into their expected locations. `./install.sh` creates every symlink idempotently and backs up anything real it would replace; `./install.sh --brew` also runs `brew bundle` (macOS only), and `--all` adds tpm and vim-plug. The symlink map lives in the `link` calls in that script, so add new dotfiles there.
 
-`install.sh` branches on `uname -s`. Shared links (aliases, git, vim, herdr) go everywhere. macOS also gets `bash_profile`, `bash_prompt`, `tmux.conf`, `nvim`, `config/mise` and `alacritty.toml`. Omarchy keeps its own shell rc, prompt, terminal and Neovim, and its updates rewrite `~/.bashrc` and `~/.config/tmux/tmux.conf` in place, so there the script links only `config/hypr` and `config/starship.toml` and appends one line to each of those two files that sources `bashrc` / `tmux.conf` (the `hook` calls). tmux loads `~/.config/tmux/tmux.conf` after `~/.tmux.conf`, so sourcing from the end of Omarchy's file is what lets our settings win.
+`install.sh` branches on `uname -s`. Shared links (aliases, git, vim, herdr, starship) go everywhere. macOS also gets `bash_profile`, `tmux.conf`, `nvim`, `config/mise` and `config/ghostty`. Omarchy keeps its own shell rc, terminal and Neovim, and its updates rewrite `~/.bashrc` and `~/.config/tmux/tmux.conf` in place, so there the script also links `config/hypr` and appends one line to each of those two files that sources `bashrc` / `tmux.conf` (the `hook` calls). tmux loads `~/.config/tmux/tmux.conf` after `~/.tmux.conf`, so sourcing from the end of Omarchy's file is what lets our settings win.
 
 ## Repository Structure
 
-- `bash_profile` — macOS shell config (Homebrew, completion, mise); sources `~/.{bash_prompt,aliases,extra}`
+- `bash_profile` — macOS shell config (Homebrew, completion, mise); sources `~/.{aliases,extra}`; starship prompt last
 - `bashrc` — Omarchy shell additions, sourced from the end of `~/.bashrc`; sources `~/.{aliases,extra}`
-- `bash_prompt` — macOS prompt (Omarchy uses starship)
 - `aliases` — Shell aliases and small functions shared by both (navigation, git, Rails, ctags, opencode, claude)
 - `vim/vimrc` — Vim config (vim-plug, gruvbox theme, ALE linting, vim-rspec, fzf)
 - `nvim/` — Neovim config (Lua-based, packer, LSP via mason/lspconfig)
@@ -20,8 +19,10 @@ Personal dotfiles repo used on both macOS and Omarchy (Arch Linux). Config files
 - `config/herdr/` — herdr config mirroring the tmux keys (prefix `C-s`); `navigate.sh` gives vim-aware `C-h/j/k/l` like vim-tmux-navigator. Linked file by file, since `~/.config/herdr` also holds herdr's sockets and logs
 - `config/mise/config.toml` — Default Ruby and Node versions for mise, macOS only (Omarchy ships its own mise config). A project's `.ruby-version` overrides it
 - `gitconfig` — Git config (delta pager, aliases); user info loaded from `~/.gitconfig_local`
-- `alacritty.toml` — Terminal emulator config, macOS only (TOML; YAML support was dropped upstream)
-- `config/hypr/`, `config/starship.toml` — Omarchy/Linux desktop configs (Hyprland in Lua, prompt)
+- `config/ghostty/config.ghostty` — Terminal config, macOS only. Cmd+[ / Cmd+] type `C-s p` / `C-s n` to switch tmux windows
+- `alacritty.toml` — Old terminal config, kept until Ghostty has settled in
+- `config/starship.toml` — Prompt, on both macOS and Omarchy
+- `config/hypr/` — Omarchy/Linux desktop config (Hyprland in Lua)
 - `bin/tat` — Script to attach/create tmux session named after current directory
 - `Brewfile` — macOS package list; `brew bundle`. Curated by hand, not `brew bundle dump`. No Arch equivalent tracked — `install.sh` prints the few packages Omarchy lacks
 - `install.sh` — Idempotent symlink + bootstrap script
