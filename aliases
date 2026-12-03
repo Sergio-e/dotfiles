@@ -32,7 +32,9 @@ alias cred-test='EDITOR="vim" rails credentials:edit --environment test'
 alias cred-dev='EDITOR="vim" rails credentials:edit --environment development'
 alias cred-devcloud='EDITOR="vim" rails credentials:edit --environment devcloud'
 alias cred-stag='EDITOR="vim" rails credentials:edit --environment staging'
+alias cred-stag-us='EDITOR="vim" rails credentials:edit --environment staging_us'
 alias cred-prod='EDITOR="vim" rails credentials:edit --environment production'
+alias cred-prod-us='EDITOR="vim" rails credentials:edit --environment production_us'
 alias dbm='rails db:migrate'
 alias rr='rails routes'
 alias rc='rails console'
@@ -47,6 +49,11 @@ alias muxr='tmuxinator start rails'
 
 # Ctags
 alias cctags='ctags -R .'
+
+# opencode
+alias oco='OPENCODE_CONFIG_CONTENT='\''{"provider":{"openai":{"models":{"gpt-6-astra":{"options":{"reasoningEffort":"xhigh"}}}}}}'\'' opencode -m openai/gpt-6-astra'
+alias ocg='opencode -m google/gemini-4-argon'
+alias ock='OPENCODE_CONFIG_CONTENT='\''{"provider":{"moonshotai":{"models":{"kimi-k3.1-pro":{"options":{"reasoningEffort":"high"}}}}}}'\'' opencode -m moonshotai/kimi-k3.1-pro'
 
 # Claude - fix tmux window name (curl install binary is named as version number)
 claude() {
