@@ -20,6 +20,7 @@ The script picks what to link from `uname -s`:
 | --- | --- | --- |
 | Shell | `bash_profile`, `bash_prompt` | Omarchy's `~/.bashrc`, plus one line sourcing `bashrc` |
 | Packages | `Brewfile` | preinstalled; the script lists the few that are not |
+| Ruby, Node | `config/mise/config.toml`, then `mise install` | Omarchy's mise |
 | Terminal | `alacritty.toml` | Omarchy's |
 | Desktop | | `config/hypr`, `config/starship.toml` |
 | tmux | `tmux.conf` linked to `~/.tmux.conf` | Omarchy's `~/.config/tmux/tmux.conf`, plus one line sourcing `tmux.conf` |
@@ -28,6 +29,7 @@ The script picks what to link from `uname -s`:
 ## Tools
 
 - [Alacritty](https://github.com/alacritty/alacritty) - A fast, cross-platform, OpenGL terminal emulator
+- [mise](https://mise.jdx.dev) manages the Ruby and Node versions.
 - [Vim](https://github.com/vim/vim) is a highly configurable text editor built to make creating and changing any kind of text very efficient.
 - [tmux](https://github.com/tmux/tmux) is a terminal multiplexer: it enables a number of terminals to be created, accessed, and controlled from a single screen.
 - [lazygit](https://github.com/jesseduffield/lazygit) simple terminal UI for git commands.

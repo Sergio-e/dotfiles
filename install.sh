@@ -99,6 +99,7 @@ case "$OS" in
     link bash_prompt          "$HOME/.bash_prompt"
     link tmux.conf            "$HOME/.tmux.conf"
     link nvim                 "$HOME/.config/nvim"
+    link config/mise/config.toml "$HOME/.config/mise/config.toml"
     link alacritty.toml       "$HOME/.config/alacritty/alacritty.toml"
     ;;
   Linux)
@@ -179,9 +180,8 @@ step "Done"
 [ -d "$BACKUP" ] && info "Replaced files are in ${BACKUP/#"$HOME"/\~}/"
 case "$OS" in
   Darwin) cat <<'NEXT' ;;
-  Not handled here, by design:
-    - nvm       https://github.com/nvm-sh/nvm   (its installer edits shell rc files)
-    - rubies    rbenv install <version>
+  Then:
+    - mise install   (Ruby and Node from config/mise/config.toml)
 NEXT
   Linux) cat <<'NEXT' ;;
   Not handled here, by design. Omarchy does not ship these:

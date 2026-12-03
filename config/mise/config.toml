@@ -1,0 +1,9 @@
+# mise: Ruby and Node versions (macOS; Omarchy ships its own mise config).
+# A project's .ruby-version wins over the default below.
+
+[tools]
+ruby = "4.0.10"
+node = "22"
+
+[settings]
+idiomatic_version_file_enable_tools = ["ruby"]   # read a project's .ruby-version

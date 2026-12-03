@@ -45,7 +45,7 @@ brew "typos-cli"
 brew "anomalyco/tap/opencode"
 
 # Ruby / Rails ----------------------------------------------------------
-brew "rbenv"                # bash_profile: eval "$(rbenv init -)"
+brew "mise"                 # Ruby and Node; config/mise/config.toml
 brew "overmind"             # bin/dev runs Procfile.dev
 
 # Databases -------------------------------------------------------------

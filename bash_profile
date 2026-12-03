@@ -31,32 +31,6 @@ unset file;
 # fzf completion and Ctrl-T / Ctrl-R / Alt-C key bindings
 command -v fzf > /dev/null && eval "$(fzf --bash)"
 
-### NVM
-export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
-
-# Run 'nvm use' automatically every time there's
-# a .nvmrc file in the directory. Also, revert to default
-# version when entering a directory without .nvmrc
-
-enter_directory() {
-if [[ $PWD == $PREV_PWD ]]; then
-    return
-fi
-PREV_PWD=$PWD
-if [[ -f ".nvmrc" ]]; then
-    nvm use
-    NVM_DIRTY=true
-elif [[ $NVM_DIRTY = true ]]; then
-    nvm use default
-    NVM_DIRTY=false
-fi
-}
-
-PROMPT_COMMAND=enter_directory
-### NVM
-
 # Case-insensitive globbing (used in pathname expansion)
 shopt -s nocaseglob;
 
@@ -84,7 +58,8 @@ fi;
 # what other shells have appended since the last prompt.
 PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND ;} history -a; history -n"
 
-eval "$(rbenv init -)"
+# Ruby and Node versions, from ~/.config/mise/config.toml or a project's .ruby-version
+eval "$(mise activate bash)"
 eval "$(zoxide init bash)"
 
 # Enable tab completion for the `g` alias. Completing an alias needs
