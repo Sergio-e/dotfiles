@@ -29,7 +29,6 @@ brew "glow"
 brew "vim"                  # primary editor; ~/.vimrc -> vim/vimrc
 brew "tmux"                 # tmux.conf, prefix C-s
 brew "herdr"                # agent multiplexer; config/herdr
-brew "vifm"
 brew "jq"                   # config/herdr/navigate.sh
 brew "lazydocker"
 cask "ghostty"              # config/ghostty/config.ghostty
@@ -42,6 +41,8 @@ brew "lefthook"
 brew "mkcert"
 brew "opencode"
 brew "heroku"               # deploys; gitconfig credential helper
+brew "ffmpeg"               # agents: trim recordings, grab frames, make GIFs
+brew "librsvg"              # agents: rsvg-convert turns SVG into PNG they can see
 
 # Ruby / Rails ----------------------------------------------------------
 brew "mise"                 # Ruby and Node; config/mise/config.toml
@@ -55,3 +56,6 @@ brew "redis"
 # Apps ------------------------------------------------------------------
 cask "microsoft-word"
 cask "drata-agent"
+cask "codex"
+cask "tailscale-app"
+cask "windows-app"

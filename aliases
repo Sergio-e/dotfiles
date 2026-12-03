@@ -13,7 +13,6 @@ alias cddot="cd ~/code/dotfiles/"
 
 # Git
 alias g='git'
-alias gpr='git pull --rebase'
 alias lg='lazygit'
 gdiff() { git diff --name-only --diff-filter=d | xargs bat --diff; }
 

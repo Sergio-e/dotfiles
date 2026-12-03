@@ -37,7 +37,6 @@ The script picks what to link from `uname -s`:
 - [lazygit](https://github.com/jesseduffield/lazygit) simple terminal UI for git commands.
 - [Overmind](https://github.com/DarthSim/overmind) is a process manager for Procfile-based applications and tmux.
 - [fzf](https://github.com/junegunn/fzf) is a general-purpose command-line fuzzy finder.
-- [Vifm](https://vifm.info/) is a file manager with curses interface, which provides Vi[m]-like environment for managing objects within file systems.
 - [Maccy](https://github.com/p0deje/Maccy) is a lightweight clipboard manager for macOS.
 - [ripgrep](https://github.com/BurntSushi/ripgrep) a code searching tool, with a focus on speed.
 - [eza](https://github.com/eza-community/eza) a modern replacement for `ls`.

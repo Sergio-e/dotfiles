@@ -186,6 +186,6 @@ case "$OS" in
 NEXT
   Linux) cat <<'NEXT' ;;
   Not handled here, by design. Omarchy does not ship these:
-    - omarchy-pkg-add vim git-delta vifm   (vimrc, gitconfig pager)
+    - omarchy-pkg-add vim git-delta   (vimrc, gitconfig pager)
 NEXT
 esac
