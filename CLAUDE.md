@@ -20,7 +20,6 @@ Personal dotfiles repo used on both macOS and Omarchy (Arch Linux). Config files
 - `config/mise/config.toml` — Default Ruby and Node versions for mise, macOS only (Omarchy ships its own mise config). A project's `.ruby-version` overrides it
 - `gitconfig` — Git config (delta pager, aliases); user info loaded from `~/.gitconfig_local`
 - `config/ghostty/config.ghostty` — Terminal config, macOS only. Cmd+[ / Cmd+] type `C-s p` / `C-s n` to switch tmux windows
-- `alacritty.toml` — Old terminal config, kept until Ghostty has settled in
 - `config/starship.toml` — Prompt, on both macOS and Omarchy
 - `config/hypr/` — Omarchy/Linux desktop config (Hyprland in Lua)
 - `bin/tat` — Script to attach/create tmux session named after current directory

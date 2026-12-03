@@ -100,9 +100,9 @@ case "$OS" in
     link tmux.conf            "$HOME/.tmux.conf"
     link nvim                 "$HOME/.config/nvim"
     link config/mise/config.toml "$HOME/.config/mise/config.toml"
-    link alacritty.toml       "$HOME/.config/alacritty/alacritty.toml"
     link config/ghostty/config.ghostty "$HOME/.config/ghostty/config.ghostty"
     prune "$HOME/.bash_prompt"
+    prune "$HOME/.config/alacritty/alacritty.toml"
     ;;
   Linux)
     # Omarchy owns the shell rc, the terminal and the editor setup, so only
