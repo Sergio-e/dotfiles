@@ -1,0 +1,59 @@
+# herdr (https://herdr.dev) — agent multiplexer. Keys mirror tmux.conf as
+# closely as herdr allows; anything not set here keeps herdr's default (see
+# `herdr --default-config`, or prefix + ? inside herdr).
+#
+# Linked to ~/.config/herdr/config.toml by install.sh. After editing, reload a
+# running server with C-s r (or `herdr server reload-config`).
+
+# Skip the first-run notification setup.
+onboarding = false
+
+[theme]
+name = "gruvbox"
+
+[keys]
+prefix = "ctrl+s"
+
+reload_config = "prefix+r"
+# herdr's reload key; tmux has no resize mode to conflict with.
+resize_mode = "prefix+shift+r"
+
+# Pane navigation without the prefix, like vim-tmux-navigator. herdr can't see
+# that vim is running, so inside herdr these always move between herdr panes;
+# use C-w h/j/k/l for vim splits there. The prefix forms are herdr's defaults.
+focus_pane_left = ["ctrl+h", "prefix+h"]
+focus_pane_down = ["ctrl+j", "prefix+j"]
+focus_pane_up = ["ctrl+k", "prefix+k"]
+focus_pane_right = ["ctrl+l", "prefix+l"]
+last_pane = ["ctrl+backslash", "prefix+semicolon"]
+
+# Side by side (tmux split-window -h) and stacked (split-window -v).
+split_vertical = "prefix+backslash"
+split_horizontal = "prefix+minus"
+
+# herdr resizes by a single step, so the fine (S-) and coarse (C-) arrows
+# from tmux do the same thing here.
+resize_pane_left = ["shift+left", "ctrl+left"]
+resize_pane_down = ["shift+down", "ctrl+down"]
+resize_pane_up = ["shift+up", "ctrl+up"]
+resize_pane_right = ["shift+right", "ctrl+right"]
+
+# tmux defaults. Workspaces play the part of tmux sessions. c, n, p, x, z, [,
+# ? and 1-9 already match tmux, so the Alacritty Cmd+[ / Cmd+] bindings work
+# unchanged.
+detach = "prefix+d"
+rename_tab = "prefix+comma"
+close_tab = "prefix+ampersand"
+rename_workspace = "prefix+$"
+previous_workspace = "prefix+("
+next_workspace = "prefix+)"
+workspace_picker = ["prefix+s", "prefix+w"]
+settings = "prefix+shift+s"
+
+[ui]
+# The tmux status line: at the bottom, date and host on the right.
+tab_bar_position = "bottom"
+tab_bar_right = [
+  { type = "datetime", format = "%Y-%m-%d  %H:%M" },
+  { type = "hostname" },
+]

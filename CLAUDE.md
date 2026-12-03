@@ -15,6 +15,7 @@ Personal dotfiles repo for macOS. Config files are symlinked from this repo into
 - `tmux.conf` — Tmux config (prefix: `C-s`, gruvbox theme, vim-tmux-navigator, TPM plugins)
 - `gitconfig` — Git config (delta pager, aliases); user info loaded from `~/.gitconfig_local`
 - `alacritty.toml` — Terminal emulator config (TOML; YAML support was dropped upstream)
+- `herdr.toml` — herdr (agent multiplexer) config; keys mirror `tmux.conf` (prefix `C-s`). Linked to `~/.config/herdr/config.toml`, the file only, since that directory also holds herdr's sockets and logs
 - `tmuxinator/` — Session templates (`rails.yml` takes a project name arg, `dotfiles.yml`)
 - `bin/tat` — Script to attach/create tmux session named after current directory
 - `Brewfile` — Packages these dotfiles reference; `brew bundle`. Curated by hand, not `brew bundle dump`

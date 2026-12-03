@@ -68,6 +68,7 @@ link tmux.conf               "$HOME/.tmux.conf"
 link vim/vimrc               "$HOME/.vimrc"
 link nvim                    "$HOME/.config/nvim"
 link alacritty.toml          "$HOME/.config/alacritty/alacritty.toml"
+link herdr.toml              "$HOME/.config/herdr/config.toml"
 link tmuxinator/dotfiles.yml "$HOME/.config/tmuxinator/dotfiles.yml"
 link tmuxinator/rails.yml    "$HOME/.config/tmuxinator/rails.yml"
 
