@@ -40,13 +40,14 @@ let g:vimwiki_list = [{'path': '~/vimwiki/', 'syntax': 'markdown', 'ext': '.md'}
 " Only files under ~/vimwiki are wiki pages; other .md stay ft=markdown.
 let g:vimwiki_global_ext = 0
 
-" Start NERDTree and put the cursor back in the other window.
-" Skipped in diff mode and when vim is invoked as a git editor.
+" Start NERDTree, then put the cursor back in the other window. Only when vim
+" starts on nothing or on a folder: not when git, `cred` or Claude's Ctrl-G
+" open a file to edit.
 let NERDTreeShowHidden=1
 augroup nerdtree_start
   autocmd!
   autocmd VimEnter *
-    \ if !&diff && expand('%:t') !~# '^\(COMMIT_EDITMSG\|MERGE_MSG\|git-rebase-todo\)$' |
+    \ if argc() == 0 || isdirectory(argv(0)) |
     \   NERDTree | wincmd p |
     \ endif
 augroup END
