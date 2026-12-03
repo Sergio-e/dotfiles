@@ -1,13 +1,8 @@
-# PROMPT_COMMAND calls functions defined further down. Drop any inherited
-# copy so a startup cut short by Ctrl-C can't call them before they exist.
-unset PROMPT_COMMAND
-
 # macOS login shell. Omarchy keeps its own ~/.bashrc and sources `bashrc`.
 
 export PATH="$HOME/code/dotfiles/bin:$PATH:$HOME/.local/bin"
 
 export EDITOR="vim";
-export BASH_SILENCE_DEPRECATION_WARNING=1
 
 # macOS hands us LC_CTYPE=UTF-8 but leaves LANG empty, so every other LC_*
 # category has nothing to fall back to. bash-completion warns about
@@ -46,12 +41,8 @@ HISTTIMEFORMAT='%F %T '
 # Autocorrect typos in path names when using `cd`
 shopt -s cdspell;
 
-# Enable some Bash 4 features when possible:
-# * `autocd`, e.g. `**/qux` will enter `./foo/bar/baz/qux`
-# * Recursive globbing, e.g. `echo **/*.txt`
-for option in autocd globstar; do
-	shopt -s "$option" 2> /dev/null;
-done;
+# Type a directory name to cd into it; `**` matches across directories
+shopt -s autocd globstar
 
 # Add tab completion for many Bash commands
 if [ -r "$HOMEBREW_PREFIX/etc/profile.d/bash_completion.sh" ]; then
@@ -73,8 +64,6 @@ eval "$(zoxide init bash)"
 if declare -F __git_complete > /dev/null; then
 	__git_complete g __git_main;
 fi;
-
-[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 
 # Prompt (config/starship.toml). Keep last: it wraps PROMPT_COMMAND.
 eval "$(starship init bash)"
