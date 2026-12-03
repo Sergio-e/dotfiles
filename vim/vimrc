@@ -37,6 +37,8 @@ runtime macros/matchit.vim
 
 let g:rspec_command = "Dispatch bundle exec rspec -I . {spec}"
 let g:vimwiki_list = [{'path': '~/vimwiki/', 'syntax': 'markdown', 'ext': '.md'}]
+" Only files under ~/vimwiki are wiki pages; other .md stay ft=markdown.
+let g:vimwiki_global_ext = 0
 
 " Start NERDTree and put the cursor back in the other window.
 " Skipped in diff mode and when vim is invoked as a git editor.
@@ -88,10 +90,8 @@ set textwidth=0
 set colorcolumn=80
 augroup filetype_markdown
   autocmd!
-  " Match on the filename, not the filetype: vimwiki claims *.md as
-  " ft=vimwiki, so a FileType markdown hook never fires for them.
+  " Match on the filename, not the filetype, so wiki pages (ft=vimwiki) get it too.
   autocmd BufRead,BufNewFile *.md,*.markdown setlocal textwidth=0 colorcolumn=0 linebreak
-  autocmd FileType markdown setlocal textwidth=0 colorcolumn=0 linebreak
 augroup END
 
 " Folding: manual only, nothing folded when a file opens.

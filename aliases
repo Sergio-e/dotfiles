@@ -1,5 +1,5 @@
 # Listing (eza, the maintained fork of exa)
-alias ls="eza --long --all"
+alias lls="eza --long --all"       # not `ls`: agents' shells load these aliases
 alias l="eza --long"               # long format
 alias la="eza --long --all"        # long format, incl. dotfiles
 alias lsd="eza --long --only-dirs" # only directories
