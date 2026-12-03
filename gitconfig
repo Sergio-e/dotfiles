@@ -2,8 +2,6 @@
   templatedir = ~/.git_template
 [include]
   path = ~/.gitconfig_local
-[color]
-  ui = true
 [alias]
   st=status
   a=add .

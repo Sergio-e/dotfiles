@@ -1,10 +1,6 @@
 # Configuration for Alacritty, the GPU enhanced terminal emulator.
 # Symlinked to ~/.config/alacritty/alacritty.toml
 
-[general]
-# Live config reload (changes require restart)
-live_config_reload = true
-
 [env]
 # Setup term for programs to be able to use it
 TERM = "alacritty"

@@ -27,7 +27,6 @@ Plug 'itchyny/lightline.vim'
 Plug 'airblade/vim-gitgutter'
 Plug 'dense-analysis/ale'
 Plug 'pbrisbin/vim-mkdir'
-" Plug 'github/copilot.vim'
 Plug 'vimwiki/vimwiki'
 Plug 'justinmk/vim-sneak'
 Plug 'preservim/vim-markdown'
@@ -85,7 +84,6 @@ set list
 set listchars=tab:▸\ ,trail:·,nbsp:+,extends:>,precedes:<
 
 " Make it obvious where 80 characters is
-" highlight ColorColumn ctermbg=18
 set textwidth=0
 set colorcolumn=80
 augroup filetype_markdown
@@ -105,9 +103,6 @@ set foldlevelstart=99
 set relativenumber
 set numberwidth=5
 
-" Font
-set guifont=Monoid:h11
-
 " GitGutter refresh
 set updatetime=100
 
@@ -124,8 +119,7 @@ let g:ale_fixers = {
 let g:ale_linters = {
 \  'ruby': ['rubocop'],
 \  'javascript': ['standard'],
-\  'eruby': ['herb'],
-\  'erb': ['herb']
+\  'eruby': ['herb']
 \}
 let g:ale_fix_on_save = 0
 let g:ale_lint_on_save = 0
@@ -137,17 +131,8 @@ let g:ale_linters_explicit = 1
 let g:ale_virtualtext_cursor = 'disabled'
 let g:ale_sign_error = '>'
 let g:ale_sign_warning = '-'
-" Define the herb linter
+" Define the herb linter (.erb files are filetype eruby)
 call ale#linter#Define('eruby', {
-\   'name': 'herb',
-\   'lsp': 'stdio',
-\   'executable': 'herb-language-server',
-\   'command': '%e --stdio',
-\   'project_root': function('ale#ruby#FindProjectRoot'),
-\   'language': 'eruby',
-\})
-" Also define for erb filetype
-call ale#linter#Define('erb', {
 \   'name': 'herb',
 \   'lsp': 'stdio',
 \   'executable': 'herb-language-server',
@@ -172,17 +157,11 @@ endif
 function! s:goyo_enter()
   " Disable plugins here
   ALEDisable
-  if exists(':Copilot')
-    Copilot disable
-  endif
   Limelight
 endfunction
 function! s:goyo_leave()
   " Re-enable plugins here
   ALEEnable
-  if exists(':Copilot')
-    Copilot enable
-  endif
   Limelight!
 endfunction
 augroup goyo_hooks
@@ -222,10 +201,6 @@ noremap <Leader>zq :Goyo!<CR>
 " Open fzf
 noremap <Leader>p :Files<CR>
 
-" Remap copilot suggestions
-" imap <silent><script><expr> <C-J> copilot#Accept("\<CR>")
-" let g:copilot_no_tab_map = v:true
-
 " Don't use Ex mode, use Q for formatting
 map Q gq
 
@@ -247,7 +222,7 @@ inoremap <silent> <ESC>OD <Nop>
 " Normal mode ---{{{
 nnoremap <Leader>vi :tabedit ~/.vimrc<CR>
 nnoremap <Leader>so :source $MYVIMRC<CR>
-nnoremap <Leader>nvi :tabedit ~/.config/nvim/init.vim<CR>
+nnoremap <Leader>nvi :tabedit ~/.config/nvim/init.lua<CR>
 nnoremap <Leader>u vawU
 nnoremap <Leader>d ddO
 nnoremap <Leader>, 0w
@@ -270,8 +245,8 @@ nnoremap <Leader>ll g]
 
 " Visual mode ---{{{
 vnoremap <Leader>" <esc>`<i"<esc>`>a"<esc>
-" Copy to clipboard
-vnoremap <Leader>z :w !pbcopy<CR>
+" Copy to clipboard (pbcopy on macOS, wl-copy on Omarchy)
+execute 'vnoremap <Leader>z :w !' . (executable('pbcopy') ? 'pbcopy' : 'wl-copy') . '<CR>'
 
 " Alignments
 vnoremap <Leader>= :Tab /=<CR>
@@ -283,14 +258,10 @@ inoremap jk <esc>
 inoremap jj <esc>
 inoremap kk <esc>
 inoremap <c-d> <esc>ddi
-inoremap <c-u> <esc>vawUea
 inoremap <c-o> <esc>o
 " CTRL-U in insert mode deletes a lot.  Use CTRL-G u to first break undo,
 " so that you can undo CTRL-U after inserting a line break.
 inoremap <C-U> <C-G>u<C-U>
-
-" imap <silent> <Leader>] <Plug>(copilot-next)
-" imap <silent> <Leader>[ <Plug>(copilot-previous)
 
 " Tab completion
 " will insert tab at beginning of line,
@@ -406,18 +377,17 @@ if !exists(":DiffOrig")
 endif
 " }}}
 
-" Silver Searcher ---{{{
-" Use The Silver Searcher https://github.com/ggreer/the_silver_searcher
-if executable('ag')
-  " Use Ag over Grep
-  set grepprg=ag\ --nogroup\ --nocolor
+" ripgrep ---{{{
+if executable('rg')
+  " Use rg over grep
+  set grepprg=rg\ --vimgrep\ --smart-case
+  set grepformat=%f:%l:%c:%m
 
-  " Use ag in fzf for listing files. Lightning fast and respects .gitignore
-  let $FZF_DEFAULT_COMMAND = 'ag --literal --files-with-matches --nocolor --hidden -g ""'
+  " Use rg in fzf for listing files. Fast and respects .gitignore
+  let $FZF_DEFAULT_COMMAND = 'rg --files --hidden --glob "!.git"'
 
-  if !exists(":Ag")
-    command -nargs=+ -complete=file -bar Ag silent! grep! <args>|cwindow|redraw!
-    nnoremap \ :Ag<SPACE>
-  endif
+  " Search into the quickfix list. (:Rg and :Ag are fzf.vim's interactive ones.)
+  command! -nargs=+ -complete=file -bar Grep silent! grep! <args>|cwindow|redraw!
+  nnoremap \ :Grep<SPACE>
 endif
 " }}}

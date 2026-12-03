@@ -1,5 +1,3 @@
-# /Users/sergioalvarez/.config/tmuxinator/dotfile.yml
-
 name: dotfiles
 root: ~/code/dotfiles
 

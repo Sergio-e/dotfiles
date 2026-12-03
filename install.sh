@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 #
-# Set up these dotfiles on a macOS machine. Safe to re-run: every step
-# checks for its own result first, and anything already in the right place
-# is left alone.
+# Set up these dotfiles on macOS or Omarchy (Arch). Safe to re-run: every
+# step checks for its own result first, and anything already in the right
+# place is left alone.
 #
 #   ./install.sh            # link dotfiles, then print what else to do
-#   ./install.sh --brew     # also run `brew bundle`
+#   ./install.sh --brew     # macOS: also run `brew bundle`
 #   ./install.sh --all      # --brew plus tpm, vim-plug, and the login shell
 #
 set -euo pipefail
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKUP="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
+OS="$(uname -s)"
 DO_BREW=0
 DO_EXTRAS=0
 
@@ -36,8 +37,8 @@ link() {
     return
   fi
 
-  # Already pointing where we want it.
-  if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then
+  # Already resolves to the repo file, directly or through a linked parent.
+  if [ "$dst" -ef "$src" ]; then
     info "ok    ${dst/#"$HOME"/\~}"
     return
   fi
@@ -56,21 +57,63 @@ link() {
   info "link  ${dst/#"$HOME"/\~} -> $1"
 }
 
+# prune <absolute destination>: drop a link an earlier version of this script
+# made. Only ever removes a symlink that points into this repo.
+prune() {
+  local dst="$1"
+  if [ -L "$dst" ] && [[ "$(readlink "$dst")" == "$DOTFILES"/* ]]; then
+    rm "$dst"
+    info "prune ${dst/#"$HOME"/\~}"
+  fi
+}
+
+# hook <file> <line>: make sure <file> contains <line>. For configs Omarchy
+# owns and rewrites during updates: ours is sourced from the end of its file
+# instead of being linked over it.
+hook() {
+  local file="$1" line="$2"
+  if grep -qsF -- "$line" "$file"; then
+    info "ok    ${file/#"$HOME"/\~} sources ours"
+  else
+    mkdir -p "$(dirname "$file")"
+    printf '\n# dotfiles\n%s\n' "$line" >> "$file"
+    info "hook  ${file/#"$HOME"/\~}"
+  fi
+}
+
 step "Linking dotfiles"
-link aliases                 "$HOME/.aliases"
-link bash_profile            "$HOME/.bash_profile"
-link bash_prompt             "$HOME/.bash_prompt"
-link fzf.bash                "$HOME/.fzf.bash"
-link gitconfig               "$HOME/.gitconfig"
-link gitignore               "$HOME/.gitignore"
-link git_template            "$HOME/.git_template"
-link tmux.conf               "$HOME/.tmux.conf"
-link vim/vimrc               "$HOME/.vimrc"
-link nvim                    "$HOME/.config/nvim"
-link alacritty.toml          "$HOME/.config/alacritty/alacritty.toml"
-link herdr.toml              "$HOME/.config/herdr/config.toml"
-link tmuxinator/dotfiles.yml "$HOME/.config/tmuxinator/dotfiles.yml"
-link tmuxinator/rails.yml    "$HOME/.config/tmuxinator/rails.yml"
+link aliases                  "$HOME/.aliases"
+link gitconfig                "$HOME/.gitconfig"
+link gitignore                "$HOME/.gitignore"
+link git_template             "$HOME/.git_template"
+link vim/vimrc                "$HOME/.vimrc"
+link config/herdr/config.toml "$HOME/.config/herdr/config.toml"
+link config/herdr/navigate.sh "$HOME/.config/herdr/navigate.sh"
+link tmuxinator/dotfiles.yml  "$HOME/.config/tmuxinator/dotfiles.yml"
+link tmuxinator/rails.yml     "$HOME/.config/tmuxinator/rails.yml"
+prune "$HOME/.fzf.bash"
+
+case "$OS" in
+  Darwin)
+    link bash_profile         "$HOME/.bash_profile"
+    link bash_prompt          "$HOME/.bash_prompt"
+    link tmux.conf            "$HOME/.tmux.conf"
+    link nvim                 "$HOME/.config/nvim"
+    link alacritty.toml       "$HOME/.config/alacritty/alacritty.toml"
+    ;;
+  Linux)
+    # Omarchy owns the shell rc, the prompt, the terminal and the editor
+    # setup, so only the desktop configs are linked.
+    link config/hypr          "$HOME/.config/hypr"
+    link config/starship.toml "$HOME/.config/starship.toml"
+    hook "$HOME/.bashrc" "[ -f \"$DOTFILES/bashrc\" ] && source \"$DOTFILES/bashrc\""
+    # tmux reads ~/.tmux.conf first and ~/.config/tmux/tmux.conf (Omarchy's)
+    # second, so a ~/.tmux.conf link loses every setting both files make,
+    # prefix included. Sourced from the end of Omarchy's file, ours wins.
+    hook "$HOME/.config/tmux/tmux.conf" "source-file \"$DOTFILES/tmux.conf\""
+    prune "$HOME/.tmux.conf"
+    ;;
+esac
 
 step "Git identity"
 # gitconfig deliberately carries no name/email; they live here and are not
@@ -86,7 +129,9 @@ LOCAL
   info "created ~/.gitconfig_local - fill in name and email"
 fi
 
-if [ "$DO_BREW" -eq 1 ]; then
+if [ "$DO_BREW" -eq 1 ] && [ "$OS" != Darwin ]; then
+  info "--brew is macOS only; skipping."
+elif [ "$DO_BREW" -eq 1 ]; then
   step "Homebrew packages"
   if command -v brew > /dev/null 2>&1; then
     brew bundle --file="$DOTFILES/Brewfile"
@@ -112,7 +157,9 @@ if [ "$DO_EXTRAS" -eq 1 ]; then
       https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
     info "installed vim-plug - run :PlugInstall in vim"
   fi
+fi
 
+if [ "$DO_EXTRAS" -eq 1 ] && [ "$OS" = Darwin ]; then
   step "Login shell"
   BREW_BASH="$(brew --prefix 2>/dev/null)/bin/bash"
   if [ ! -x "$BREW_BASH" ]; then
@@ -130,9 +177,15 @@ fi
 
 step "Done"
 [ -d "$BACKUP" ] && info "Replaced files are in ${BACKUP/#"$HOME"/\~}/"
-cat <<'NEXT'
+case "$OS" in
+  Darwin) cat <<'NEXT' ;;
   Not handled here, by design:
     - nvm       https://github.com/nvm-sh/nvm   (its installer edits shell rc files)
     - rubies    rbenv install <version>
-    - fonts     Monoid is referenced by vimrc's guifont and is not on Homebrew
 NEXT
+  Linux) cat <<'NEXT' ;;
+  Not handled here, by design. Omarchy does not ship these:
+    - omarchy-pkg-add vim git-delta ctags vifm   (vimrc, gitconfig pager, git hooks)
+    - tmuxinator is AUR-only: omarchy-pkg-aur-add tmuxinator
+NEXT
+esac

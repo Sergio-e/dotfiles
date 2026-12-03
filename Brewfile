@@ -6,19 +6,18 @@
 # not with `brew bundle dump` - that pulls in every leaf and undoes the
 # curation.
 
-tap "homebrew/bundle"
 tap "anomalyco/tap"
 
 # Shell -----------------------------------------------------------------
-# bash 5.x; the login shell per CLAUDE.md. macOS still ships bash 3.2.
+# bash 5.x as the login shell. macOS still ships bash 3.2.
 brew "bash"
 brew "bash-completion@2"
 
 # Core CLI --------------------------------------------------------------
 brew "git"                  # newer than Xcode's, and gitconfig assumes it
 brew "git-delta"            # gitconfig: core.pager = delta
-brew "the_silver_searcher"  # `ag`; vimrc grepprg + FZF_DEFAULT_COMMAND
-brew "fzf"                  # fzf.bash, and the vim fzf plugin
+brew "ripgrep"              # `rg`; vimrc grepprg + FZF_DEFAULT_COMMAND
+brew "fzf"                  # bash_profile, and the vim fzf plugin
 brew "zoxide"               # bash_profile: eval "$(zoxide init bash)"
 brew "eza"                  # aliases: ls / l / la / lsd
 brew "bat"                  # bash_profile: MANPAGER
@@ -35,6 +34,7 @@ brew "tmux"                 # tmux.conf, prefix C-s
 brew "tmuxinator"           # tmuxinator/*.yml
 brew "vifm"
 brew "universal-ctags"      # aliases `cctags`, git_template/hooks/ctags
+brew "jq"                   # config/herdr/navigate.sh
 cask "alacritty"            # alacritty.toml
 cask "font-fira-code-nerd-font"  # the font alacritty.toml asks for
 
@@ -53,7 +53,7 @@ brew "pipx"                  # poetry and visidata live in pipx venvs
 
 # Ruby / Rails ----------------------------------------------------------
 brew "rbenv"                # bash_profile: eval "$(rbenv init -)"
-brew "overmind"             # aliases: `ov`
+brew "overmind"             # tmuxinator/rails.yml
 
 # Databases -------------------------------------------------------------
 brew "postgresql@17"        # keg-only; bash_profile puts its bin on PATH

@@ -1,5 +1,3 @@
-# /Users/sergioalvarez/.config/tmuxinator/rails.yml
-
 name: <%= @args[0] %>
 root: ~/code/rails/<%= @args[0] %>
 

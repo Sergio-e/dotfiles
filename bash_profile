@@ -2,8 +2,9 @@
 # copy so a startup cut short by Ctrl-C can't call them before they exist.
 unset PROMPT_COMMAND
 
-# Add `~/bin` to the `$PATH`
-export PATH="$HOME/code/dotfiles/bin:$PATH";
+# macOS login shell. Omarchy keeps its own ~/.bashrc and sources `bashrc`.
+
+export PATH="$HOME/code/dotfiles/bin:$PATH:$HOME/.local/bin"
 
 export EDITOR="vim";
 export BASH_SILENCE_DEPRECATION_WARNING=1
@@ -19,15 +20,14 @@ export MANPAGER="sh -c 'col -bx | bat -l man -p'"
 eval "$(/opt/homebrew/bin/brew shellenv)"
 export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH" # keg-only: psql, pg_config
 
-# Load the shell dotfiles, and then some:
-# * ~/.path can be used to extend `$PATH`.
-# * ~/.extra can be used for other settings you don’t want to commit.
-for file in ~/.{path,bash_prompt,exports,aliases,functions,extra}; do
+# ~/.extra is for settings that should not be committed.
+for file in ~/.{bash_prompt,aliases,extra}; do
 	[ -r "$file" ] && [ -f "$file" ] && source "$file";
 done;
 unset file;
 
-[ -f ~/.fzf.bash ] && source ~/.fzf.bash
+# fzf completion and Ctrl-T / Ctrl-R / Alt-C key bindings
+command -v fzf > /dev/null && eval "$(fzf --bash)"
 
 ### NVM
 export NVM_DIR="$HOME/.nvm"
@@ -72,12 +72,10 @@ for option in autocd globstar; do
 done;
 
 # Add tab completion for many Bash commands
-if which brew &> /dev/null && [ -r "$(brew --prefix)/etc/profile.d/bash_completion.sh" ]; then
+if [ -r "$HOMEBREW_PREFIX/etc/profile.d/bash_completion.sh" ]; then
 	# Ensure existing Homebrew v1 completions continue to work
-	export BASH_COMPLETION_COMPAT_DIR="$(brew --prefix)/etc/bash_completion.d";
-	source "$(brew --prefix)/etc/profile.d/bash_completion.sh";
-elif [ -f /etc/bash_completion ]; then
-	source /etc/bash_completion;
+	export BASH_COMPLETION_COMPAT_DIR="$HOMEBREW_PREFIX/etc/bash_completion.d";
+	source "$HOMEBREW_PREFIX/etc/profile.d/bash_completion.sh";
 fi;
 
 # Share history across panes: append this shell's new lines, then read
@@ -93,16 +91,4 @@ if declare -F __git_complete > /dev/null; then
 	__git_complete g __git_main;
 fi;
 
-# View git diff with bat ---
-gdiff() {
-    git diff --name-only --diff-filter=d | xargs bat --diff
-}
-# --- View git diff with bat
-
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-
-# Created by `pipx` on 2025-04-26 15:08:22
-export PATH="$PATH:/Users/sergioalvarez/.local/bin"
-
-# Added by Windsurf
-export PATH="/Users/sergioalvarez/.codeium/windsurf/bin:$PATH"

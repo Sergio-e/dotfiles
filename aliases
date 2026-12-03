@@ -16,6 +16,7 @@ alias cdfn="cd ~/code/rails/fiscalnote-reporting/"
 alias g='git'
 alias gpr='git pull --rebase'
 alias lg='lazygit'
+gdiff() { git diff --name-only --diff-filter=d | xargs bat --diff; }
 
 # Enable aliases to be sudo’ed
 alias sudo='sudo '
