@@ -16,7 +16,7 @@ export LANG="${LANG:-en_US.UTF-8}"
 export MANPAGER="sh -c 'col -bx | bat -l man -p'"
 
 # Set PATH, MANPATH, etc., for Homebrew.
-eval "$(/opt/homebrew/bin/brew shellenv)"
+[ -x /opt/homebrew/bin/brew ] && eval "$(/opt/homebrew/bin/brew shellenv)"
 export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH" # keg-only: psql, pg_config
 # `brew bundle` would otherwise upgrade everything, pinned pgvector included.
 export HOMEBREW_BUNDLE_NO_UPGRADE=1
@@ -46,7 +46,7 @@ HISTTIMEFORMAT='%F %T '
 shopt -s cdspell;
 
 # Type a directory name to cd into it; `**` matches across directories
-shopt -s autocd globstar
+shopt -s autocd globstar 2> /dev/null  # bash 4+; macOS bash 3.2 lacks both
 
 # Add tab completion for many Bash commands
 if [ -r "$HOMEBREW_PREFIX/etc/profile.d/bash_completion.sh" ]; then
@@ -60,8 +60,8 @@ fi;
 PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND ;} history -a; history -n"
 
 # Ruby and Node versions, from ~/.config/mise/config.toml or a project's .ruby-version
-eval "$(mise activate bash)"
-eval "$(zoxide init bash)"
+command -v mise > /dev/null && eval "$(mise activate bash)"
+command -v zoxide > /dev/null && eval "$(zoxide init bash)"
 
 # Enable tab completion for the `g` alias. Completing an alias needs
 # __git_complete (from git's bash completion), not `complete -F _git`.
@@ -70,4 +70,4 @@ if declare -F __git_complete > /dev/null; then
 fi;
 
 # Prompt (config/starship.toml). Keep last: it wraps PROMPT_COMMAND.
-eval "$(starship init bash)"
+command -v starship > /dev/null && eval "$(starship init bash)"
