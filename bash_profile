@@ -2,6 +2,10 @@
 
 export PATH="$HOME/code/dotfiles/bin:$PATH:$HOME/.local/bin"
 
+# The following lines were added by Docker Desktop to add commands to your PATH.
+export PATH="$PATH:$HOME/.docker/bin"
+# End of Docker Desktop section.
+
 export EDITOR="vim";
 
 # macOS hands us LC_CTYPE=UTF-8 but leaves LANG empty, so every other LC_*
