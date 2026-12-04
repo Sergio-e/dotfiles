@@ -7,6 +7,7 @@ Personal dotfiles for macOS and Omarchy (Arch Linux). This is the only agent ins
 - `./install.sh` symlinks files into place, backs up anything real it would replace and is safe to re-run. Its `link` calls are the map: add new dotfiles there. `--brew` adds `brew bundle install`; `--all` also adds tpm and vim-plug.
 - It branches on `uname -s`. Omarchy owns and rewrites `~/.bashrc` and `~/.config/tmux/tmux.conf`, so there the script links only `config/hypr` and appends a line to each of those files that sources `bashrc` / `tmux.conf`, so ours load last and win.
 - Where an app keeps its own files in a folder (herdr's sockets, other tools' skills), link the entries inside it, not the folder.
+- On macOS it also sets keyboard shortcuts and Dock settings with `defaults write` (the "Keyboard and desktops" step); add new system settings there.
 - `claude/settings.json` is merged into `~/.claude/settings.json` with `claude/merge.jq`, not linked.
 - `Brewfile`: one list for every Mac, curated by hand, not `brew bundle dump`. Whatever it omits, `brew bundle cleanup` removes.
 

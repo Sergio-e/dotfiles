@@ -153,6 +153,52 @@ if [ "$OS" = Darwin ]; then
       info "merge ~/.claude/settings.json (previous copy in ${BACKUP/#"$HOME"/\~}/)"
     fi
   fi
+
+  step "Keyboard and desktops"
+  # F1-F4, F9 and F10 switch to desktops 1-6 (make seven in Mission Control),
+  # F12 opens Mission Control and F7 the app's windows. Off: Ctrl-Space for
+  # input sources and Ctrl-Left/Right between desktops.
+  # Columns: shortcut id, character, key code, modifiers, enabled.
+  before="$(defaults export com.apple.symbolichotkeys - 2> /dev/null || true)"
+  while read -r id char key mods on _; do
+    defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add "$id" \
+      "<dict><key>enabled</key><$on/><key>value</key><dict><key>parameters</key><array><integer>$char</integer><integer>$key</integer><integer>$mods</integer></array><key>type</key><string>standard</string></dict></dict>"
+  done <<'KEYS'
+118 65535 122 8388608 true    Desktop 1: F1
+119 65535 120 8388608 true    Desktop 2: F2
+120 65535 99  8388608 true    Desktop 3: F3
+121 65535 118 8388608 true    Desktop 4: F4
+122 65535 101 8388608 true    Desktop 5: F9
+123 65535 109 8388608 true    Desktop 6: F10
+32  65535 111 8388608 true    Mission Control: F12
+34  65535 111 8519680 true    Mission Control, slow: Shift-F12
+33  65535 98  8388608 true    Application windows: F7
+35  65535 98  8519680 true    Application windows, slow: Shift-F7
+60  32    49  262144  false   Previous input source: Ctrl-Space
+61  32    49  786432  false   Next input source: Ctrl-Option-Space
+79  65535 123 8650752 false   Move left a space: Ctrl-Left
+80  65535 123 8781824 false   (Shift variant)
+81  65535 124 8650752 false   Move right a space: Ctrl-Right
+82  65535 124 8781824 false   (Shift variant)
+KEYS
+  keys=ok
+  [ "$before" = "$(defaults export com.apple.symbolichotkeys -)" ] || keys=set
+  # F1-F12 act as function keys; the media keys need fn.
+  if [ "$(defaults read -g com.apple.keyboard.fnState 2> /dev/null)" != 1 ]; then
+    defaults write -g com.apple.keyboard.fnState -bool true
+    keys=set
+  fi
+  if [ "$keys" = set ]; then
+    /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
+  fi
+  info "$keys   keyboard shortcuts"
+
+  # Dock hidden; desktops keep their order, so each F-key stays on its desktop.
+  dock=ok
+  [ "$(defaults read com.apple.dock autohide 2> /dev/null)" = 1 ] || { defaults write com.apple.dock autohide -bool true; dock=set; }
+  [ "$(defaults read com.apple.dock mru-spaces 2> /dev/null)" = 0 ] || { defaults write com.apple.dock mru-spaces -bool false; dock=set; }
+  [ "$dock" = ok ] || killall Dock
+  info "$dock   Dock"
 fi
 
 step "Git identity"

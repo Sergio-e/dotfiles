@@ -20,6 +20,7 @@ plugins: `C-s I` in tmux, `:PlugInstall` in Vim. Then:
 - Git name and email in `~/.gitconfig_local`
 - A [Secretive](https://github.com/maxgoedjen/secretive) key for GitHub
 - Caps Lock as Control
+- Seven desktops in Mission Control; F1–F4, F9 and F10 jump to the first six
 - Spotlight clipboard results and window tiling, in System Settings
 
 Re-running is safe; replaced files go to `~/.dotfiles-backup/`.
