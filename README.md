@@ -18,6 +18,7 @@ If the script prints login shell instructions, follow them. Open a new terminal 
 plugins: `C-s I` in tmux, `:PlugInstall` in Vim. Then:
 
 - Git name and email in `~/.gitconfig_local`
+- `firecrawl init`: signs in to Firecrawl and adds its skills to the agents
 - A [Secretive](https://github.com/maxgoedjen/secretive) key for GitHub
 - Caps Lock as Control
 - Seven desktops in Mission Control; F1–F4, F9 and F10 jump to the first six
@@ -46,7 +47,7 @@ Plus [herdr](https://herdr.dev).
 - **Databases:** [PostgreSQL 19](https://www.postgresql.org), [pgvector](https://github.com/pgvector/pgvector), [Redis](https://redis.io)
 - **Documents and media:** [Poppler](https://poppler.freedesktop.org), [Pandoc](https://pandoc.org), [resvg](https://github.com/linebender/resvg), [FFmpeg](https://ffmpeg.org)
 - **System:** [btop](https://github.com/aristocratos/btop), [Secretive](https://github.com/maxgoedjen/secretive)
-- **Agents:** [Claude Code](https://claude.com/product/claude-code), [Codex](https://github.com/openai/codex), [Antigravity CLI](https://antigravity.google/product/antigravity-cli), [OpenCode](https://opencode.ai), [Claude](https://claude.com/download), [ChatGPT](https://chatgpt.com), [CodexBar](https://codexbar.app)
+- **Agents:** [Claude Code](https://claude.com/product/claude-code), [Codex](https://github.com/openai/codex), [Antigravity CLI](https://antigravity.google/product/antigravity-cli), [OpenCode](https://opencode.ai), [Claude](https://claude.com/download), [ChatGPT](https://chatgpt.com), [CodexBar](https://codexbar.app), [agent-browser](https://agent-browser.dev), [Firecrawl](https://www.firecrawl.dev)
 - **Browsers:** [Firefox](https://www.mozilla.org/firefox/), [Chrome](https://www.google.com/chrome/), [Brave](https://brave.com)
 - **Apps:** [Loom](https://www.loom.com), [Word](https://www.microsoft.com/en-US/microsoft-365/word), [Drata Agent](https://drata.com), [Windows App](https://aka.ms/WindowsApp), [Obsidian](https://obsidian.md), [Proton VPN](https://protonvpn.com), [Slack](https://slack.com), [Tailscale](https://tailscale.com), [Tuple](https://tuple.app)
 

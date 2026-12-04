@@ -8,6 +8,7 @@ ruby = "4.0.10"
 node = "26"   # the current LTS line
 uv = "latest"
 "npm:agent-browser" = "0.45.0"   # pinned; the Homebrew formula pulls in Homebrew's Node
+"npm:firecrawl-cli" = "1.30.0"   # pinned; then `firecrawl init` signs in and adds its skills
 
 [settings]
 # Read .ruby-version, rust-toolchain.toml, and .nvmrc / .node-version

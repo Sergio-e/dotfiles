@@ -275,7 +275,8 @@ case "$OS" in
   Darwin)
     cat <<'NEXT'
   Then:
-    - mise install   (Ruby, Node, uv and agent-browser from config/mise/config.toml)
+    - mise install   (Ruby, Node, uv, agent-browser and Firecrawl from config/mise/config.toml)
+    - firecrawl init   (signs in to Firecrawl and adds its skills to the agents)
     - ./install.sh --all   (if not run yet: brew bundle, tpm, vim-plug, login shell)
 NEXT
     # Apple preinstalls these on new Macs; they are the big ones.
