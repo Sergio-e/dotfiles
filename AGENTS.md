@@ -26,7 +26,7 @@ Personal dotfiles repo used on both macOS and Omarchy (Arch Linux). Config files
 - `config/starship.toml` — Prompt, on both macOS and Omarchy
 - `config/hypr/` — Omarchy/Linux desktop config (Hyprland in Lua)
 - `bin/tat` — Attach to or create the tmux session for the current checkout, named `<repo>-<task>-<path hash>`
-- `Brewfile` + `brew/` — macOS packages. The root `Brewfile` reads the profiles listed in `~/.config/dotfiles/brew-profiles` (`baseline` plus any of `rails legacy-db personal work agent-apps`) and evaluates `brew/<profile>.rb` for each; any problem with that file stops evaluation. Always run `brew bundle install|check|cleanup` with the same absolute `--file`. Curated by hand, not `brew bundle dump`. No Arch equivalent tracked — `install.sh` prints the few packages Omarchy lacks
+- `Brewfile` — macOS packages, one list for every Mac. PostgreSQL 17, pgvector and Redis are listed only where PostgreSQL 17 is already installed (the existing host), so cleanup keeps them there and new Macs never get them. Curated by hand, not `brew bundle dump`. No Arch equivalent tracked — `install.sh` prints the few packages Omarchy lacks
 - `install.sh` — Idempotent symlink + bootstrap script
 
 ## Key Conventions

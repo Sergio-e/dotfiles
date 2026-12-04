@@ -23,7 +23,7 @@ export MANPAGER="sh -c 'col -bx | bat -l man -p'"
 # Set PATH, MANPATH, etc., for Homebrew. Homebrew's own settings live in
 # ~/.homebrew/brew.env (homebrew/brew.env), which every brew command reads.
 [ -x /opt/homebrew/bin/brew ] && eval "$(/opt/homebrew/bin/brew shellenv)"
-# legacy-db profile: keg-only PostgreSQL 17 (psql, pg_config), where installed
+# The existing host's keg-only PostgreSQL 17 (psql, pg_config), where installed
 [ -d /opt/homebrew/opt/postgresql@17/bin ] && export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH"
 
 # Runtimes for shells that never show a prompt. Interactive shells activate

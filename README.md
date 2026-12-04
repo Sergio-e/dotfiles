@@ -10,15 +10,9 @@ cd ~/code/dotfiles
 ./install.sh --all   # symlinks, tpm, vim-plug; on macOS also brew bundle
 ```
 
-On macOS, first list the Mac's Homebrew profiles in
-`~/.config/dotfiles/brew-profiles`, one per line: `baseline`, plus any of
-`rails`, `legacy-db`, `personal`, `work` and `agent-apps` (see `brew/`). The
-`Brewfile` refuses to evaluate without that file, so `brew bundle cleanup`
-never runs against a partial list. Run install, check and cleanup with the
-same absolute path:
+On macOS, `brew bundle cleanup` removes anything the `Brewfile` doesn't list:
 
 ```sh
-brew bundle check   --file="$HOME/code/dotfiles/Brewfile"
 brew bundle cleanup --file="$HOME/code/dotfiles/Brewfile"   # add --force to remove
 ```
 
@@ -31,7 +25,7 @@ The script picks what to link from `uname -s`:
 | | macOS | Omarchy |
 | --- | --- | --- |
 | Shell | `bash_profile` | Omarchy's `~/.bashrc`, plus one line sourcing `bashrc` |
-| Packages | `Brewfile` and `brew/`, by profile | preinstalled; the script lists the few that are not |
+| Packages | `Brewfile` | preinstalled; the script lists the few that are not |
 | Runtimes | `config/mise/config.toml`, then `mise install` | Omarchy's mise |
 | Terminal | `config/ghostty` | Omarchy's |
 | Desktop | | `config/hypr` |

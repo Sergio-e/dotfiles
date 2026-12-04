@@ -8,9 +8,6 @@
 #   ./install.sh --brew     # macOS: also run `brew bundle install`
 #   ./install.sh --all      # --brew plus tpm, vim-plug, and the login shell
 #
-# macOS: list this Mac's Homebrew profiles in ~/.config/dotfiles/brew-profiles
-# first (see Brewfile).
-#
 set -euo pipefail
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -23,7 +20,7 @@ for arg in "$@"; do
   case "$arg" in
     --brew) DO_BREW=1 ;;
     --all)  DO_BREW=1; DO_EXTRAS=1 ;;
-    -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $arg (try --help)" >&2; exit 1 ;;
   esac
 done
@@ -100,12 +97,6 @@ prune "$HOME/.config/tmuxinator/rails.yml"
 # Homebrew reads brew.env from here (XDG_CONFIG_HOME/homebrew when that is set).
 BREW_CONFIG="${XDG_CONFIG_HOME:+$XDG_CONFIG_HOME/homebrew}"
 BREW_CONFIG="${BREW_CONFIG:-$HOME/.homebrew}"
-BREW_PROFILES="$HOME/.config/dotfiles/brew-profiles"
-
-# profile_selected <name>: is <name> listed in this Mac's brew-profiles?
-profile_selected() {
-  [ -f "$BREW_PROFILES" ] && sed 's/#.*//' "$BREW_PROFILES" | tr -d ' \t' | grep -qx "$1"
-}
 
 case "$OS" in
   Darwin)
@@ -177,10 +168,6 @@ else
 LOCAL
   info "created ~/.gitconfig_local - fill in name and email"
 fi
-if profile_selected rails && ! git config --file "$HOME/.gitconfig_local" --get credential.https://git.heroku.com.helper > /dev/null; then
-  info "rails profile: add Heroku's git credential helper to ~/.gitconfig_local:"
-  info "  git config --file ~/.gitconfig_local credential.https://git.heroku.com.helper '!heroku git:credentials'"
-fi
 
 if [ "$DO_BREW" -eq 1 ] && [ "$OS" != Darwin ]; then
   info "--brew is macOS only; skipping."
@@ -188,12 +175,7 @@ elif [ "$DO_BREW" -eq 1 ]; then
   step "Homebrew packages"
   if ! command -v brew > /dev/null 2>&1; then
     info "Homebrew not installed. See https://brew.sh, then re-run."
-  elif [ ! -f "$BREW_PROFILES" ]; then
-    info "List this Mac's profiles in ${BREW_PROFILES/#"$HOME"/\~} first, one per line,"
-    info "from: baseline rails legacy-db personal work agent-apps. For example:"
-    info "  mkdir -p ~/.config/dotfiles && printf 'baseline\\n' > ${BREW_PROFILES/#"$HOME"/\~}"
   else
-    # Always this absolute path, for install, check and cleanup alike.
     brew bundle install --file="$DOTFILES/Brewfile"
   fi
 fi

@@ -1,39 +1,89 @@
-# Brewfile: the root list for `brew bundle` on macOS. Curated by hand, not
-# with `brew bundle dump`.
-#
-# Always pass the same absolute path to install, check and cleanup, so all
-# three evaluate every entry this Mac selects:
+# Brewfile - macOS packages. Install with ./install.sh --brew, or:
 #
 #   brew bundle install --file="$HOME/code/dotfiles/Brewfile"
-#   brew bundle check   --file="$HOME/code/dotfiles/Brewfile"
 #   brew bundle cleanup --file="$HOME/code/dotfiles/Brewfile"  # lists; --force removes
-#   brew bundle upgrade --file="$HOME/code/dotfiles/Brewfile"  # deliberate upgrades, greedy casks too
+#   brew bundle upgrade --file="$HOME/code/dotfiles/Brewfile"  # also updates the greedy casks
 #
-# Each Mac lists its profiles in ~/.config/dotfiles/brew-profiles, one per
-# line; blank lines and # comments are ignored, and `baseline` must be listed
-# too. Each profile is a file in brew/. Any problem with the selector stops
-# evaluation, so a cleanup can't run against a partial list.
+# Curated by hand, not with `brew bundle dump`. Anything not listed here is
+# what cleanup removes.
 
-profiles = %w[baseline rails legacy-db personal work agent-apps]
-selector = File.expand_path("~/.config/dotfiles/brew-profiles")
+# Shell
+brew "bash"                     # login shell; macOS still ships bash 3.2
+brew "bash-completion@2"
+brew "starship"                 # prompt; config/starship.toml
+brew "zoxide"
 
-unless File.file?(selector)
-  raise "#{selector} is missing. List this Mac's profiles in it, one per line, from: #{profiles.join(" ")}"
+# Search, files and text
+brew "ripgrep"
+brew "fd"
+brew "fzf"                      # shell key bindings and the Vim plugin
+brew "eza"                      # aliases: lls / l / la / lsd
+brew "bat"                      # also the MANPAGER
+brew "jq"                       # also config/herdr/navigate.sh
+brew "ast-grep"                 # structural search; agents get its skill
+
+# Terminal and multiplexers
+brew "vim"
+brew "tmux"                     # Overmind needs it; bin/tat; fallback
+brew "herdr"                    # agent workspaces; config/herdr
+cask "ghostty"                  # config/ghostty
+cask "font-fira-code-nerd-font" # Ghostty's font
+
+# Git and review
+brew "git"
+brew "git-delta"                # gitconfig pager
+brew "lazygit"
+brew "gh"
+brew "worktrunk"                # `wt`: create and find worktrees
+brew "hunk"                     # interactive review
+brew "betterleaks"              # staged-secrets hook in gitconfig_macos
+brew "lefthook"
+
+# Runtimes, processes and services
+brew "mise"                     # Ruby, Node, Rust and uv; config/mise
+brew "overmind"                 # runs Procfiles (bin/dev)
+brew "lazydocker"               # Docker Desktop comes from Docker
+brew "mkcert"                   # local HTTPS certificate for the add-in
+brew "heroku"                   # deploys; gitconfig credential helper
+
+# The existing host's PostgreSQL 17, pgvector (pinned at 0.8.1, the last build
+# for 17) and Redis. Listed only where PostgreSQL 17 is already installed, so
+# cleanup keeps them there and a new Mac never gets them. New test stacks run
+# PostgreSQL 15 with pgvector in Compose, matching CI.
+if File.directory?("/opt/homebrew/opt/postgresql@17")
+  brew "postgresql@17"          # keg-only; bash_profile adds its bin
+  brew "pgvector"
+  brew "redis"
 end
 
-selected = File.readlines(selector, chomp: true).map { |line| line.sub(/#.*/, "").strip }.reject(&:empty?)
+# Documents and media
+brew "ffmpeg"
+brew "poppler"                  # pdftotext, pdftoppm; Claude Code reads PDF pages with it
+brew "pandoc"                   # Office documents
+brew "resvg"                    # SVG to PNG; sips covers ordinary images
 
-unknown = selected - profiles
-raise "#{selector}: unknown profile #{unknown.join(", ")}; allowed: #{profiles.join(" ")}" if unknown.any?
+# Diagnostics
+brew "btop"
 
-repeated = selected.select { |profile| selected.count(profile) > 1 }.uniq
-raise "#{selector}: listed more than once: #{repeated.join(", ")}" if repeated.any?
+# Keys and permissions
+brew "pam-reattach"             # Touch ID sudo inside tmux; /etc/pam.d/sudo_local
+cask "secretive"                # GitHub SSH key in the Secure Enclave
 
-raise "#{selector}: baseline must be listed" unless selected.include?("baseline")
+# Agents
+cask "claude-code@latest"       # upgrades itself through brew
+cask "codex"
+brew "opencode"
+cask "claude"
+cask "chatgpt"                  # Codex's MCP bridge needs it
 
-selected.each do |profile|
-  fragment = File.join(File.dirname(__FILE__), "brew", "#{profile}.rb")
-  raise "missing fragment #{fragment}" unless File.file?(fragment)
+# Browsers
+cask "firefox"                  # daily
+cask "google-chrome"            # testing
+cask "brave-browser"            # testing
 
-  instance_eval(File.read(fragment), fragment)
-end
+# Apps
+cask "microsoft-word", greedy: true  # its own updater doesn't run; `brew bundle upgrade` updates it
+cask "drata-agent"
+cask "windows-app"
+cask "protonvpn"
+cask "tailscale-app", greedy: true   # same as Word
