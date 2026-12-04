@@ -1,10 +1,14 @@
 #!/bin/bash
 #
-# Attach to, or create, the tmux session for the current checkout. The name
-# is <repo>-<task>-<hash>: the repo, the branch (or the worktree's folder
-# when HEAD is detached), and a short hash of the checkout's path, so two
-# worktrees of one repo never share a session. Outside git it is
-# <folder>-<hash>. cksum keeps it portable to Omarchy.
+# Attach to, or create, the session for the current checkout: Rex's in a Rex
+# terminal, tmux's anywhere else.
+#
+# Rex names it after the repo (the folder outside git), so every worktree of
+# a repo shares one session. tmux names it <repo>-<task>-<hash>: the repo,
+# the branch (or the worktree's folder when HEAD is detached), and a short
+# hash of the checkout's path, so two worktrees of one repo never share a
+# session. Outside git it is <folder>-<hash>. cksum keeps it portable to
+# Omarchy.
 
 if top="$(git rev-parse --show-toplevel 2> /dev/null)"; then
   common="$(git rev-parse --path-format=absolute --git-common-dir)"
@@ -14,12 +18,24 @@ if top="$(git rev-parse --show-toplevel 2> /dev/null)"; then
   name="$repo-$task"
 else
   top="$PWD"
-  name="$(basename "$PWD")"
+  repo="$(basename "$PWD")"
+  name="$repo"
 fi
 
 hash="$(printf '%s' "$top" | cksum | cut -d ' ' -f 1)"
 # tmux reserves . and : in target names; / would read as a path.
 session_name="$(printf '%s-%04x' "$name" $((hash % 65536)) | tr './:' '---')"
+
+# In Rex, but not in a tmux started there: find the session by its label or
+# create it, then show it in the app this terminal belongs to.
+if [ -z "$TMUX" ] && [ -n "$REX_BLOCK" ]; then
+  id="$(rex ls --json | jq -r --arg name "$repo" \
+    'first(.sessions[] | select(.label == $name) | .session_id) // empty')"
+  [ -n "$id" ] || id="$(rex new "$repo" -c "$PWD" --json | jq -r .session_id)"
+  client="$(rex client ls -s "$REX_BLOCK" --json | jq -r \
+    'first(.clients[] | select(.info.kind == "app") | .client_id) // empty')"
+  exec rex ${client:+-C "$client"} do session.select session_id="$id"
+fi
 
 if [ -z "$TMUX" ]; then
   exec tmux new-session -As "$session_name"
