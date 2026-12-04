@@ -1,61 +1,58 @@
 # Dotfiles
 
-Bash, Vim, tmux and git config for macOS and [Omarchy](https://omarchy.org) (Arch).
+My macOS and [Omarchy](https://omarchy.org) setup for terminal work with coding agents.
 
-## Install
+## New Mac
+
+Install [Homebrew](https://brew.sh), then:
 
 ```sh
+eval "$(/opt/homebrew/bin/brew shellenv)"
 git clone https://github.com/Sergio-e/dotfiles.git ~/code/dotfiles
 cd ~/code/dotfiles
-./install.sh --all   # symlinks, tpm, vim-plug; on macOS also brew bundle
+./install.sh --all
+mise install
 ```
 
-Re-running is safe: anything real it would overwrite moves to
-`~/.dotfiles-backup/<timestamp>/`. Put your git name and email in
-`~/.gitconfig_local`. On Omarchy only the shared files and `config/hypr` are
-linked; `bashrc` and `tmux.conf` are sourced from Omarchy's own files.
+Run the `sudo` lines the script prints, open a new terminal, and install the
+plugins: `C-s I` in tmux, `:PlugInstall` in Vim. Then:
 
-On macOS, `brew bundle cleanup --file="$HOME/code/dotfiles/Brewfile"` lists
-what the `Brewfile` doesn't; add `--force` to remove it.
+- Git name and email in `~/.gitconfig_local`
+- A [Secretive](https://github.com/maxgoedjen/secretive) key for GitHub
+- Caps Lock as Control
+- Spotlight clipboard results and window tiling, in System Settings
+
+Re-running is safe; replaced files go to `~/.dotfiles-backup/`.
+
+## Omarchy
+
+Same clone, then:
+
+```sh
+./install.sh --all
+omarchy-pkg-add vim git-delta
+```
+
+Plus [herdr](https://herdr.dev).
 
 ## Tools
 
-- [Ghostty](https://ghostty.org): terminal
-- [Starship](https://starship.rs): shell prompt
-- [herdr](https://herdr.dev): coding agents side by side
-- [mise](https://mise.jdx.dev): every runtime (Ruby, Node, uv, Rust)
-- [Vim](https://github.com/vim/vim): editor
-- [tmux](https://github.com/tmux/tmux): terminal multiplexer
-- [Worktrunk](https://worktrunk.dev): one git worktree per task
-- [lazygit](https://github.com/jesseduffield/lazygit): terminal UI for git
-- [Hunk](https://hunk.dev): interactive diff review
-- [Delta](https://github.com/dandavison/delta): syntax-highlighting pager for git
-- [Betterleaks](https://betterleaks.com): secret scan before each commit
-- [Secretive](https://github.com/maxgoedjen/secretive): SSH keys in the Secure Enclave
-- [Overmind](https://github.com/DarthSim/overmind): runs Procfiles in tmux
-- [fzf](https://github.com/junegunn/fzf): fuzzy finder
-- [ripgrep](https://github.com/BurntSushi/ripgrep): fast code search
-- [ast-grep](https://ast-grep.github.io): search and rewrite code by syntax tree
-- [eza](https://github.com/eza-community/eza): `ls` replacement
-- [bat](https://github.com/sharkdp/bat): `cat` with syntax highlighting
-- [btop](https://github.com/aristocratos/btop): processes and resource use
-- [Poppler](https://poppler.freedesktop.org), [Pandoc](https://pandoc.org) and [resvg](https://github.com/linebender/resvg): turn PDFs, Office files and SVGs into text and images agents can read
+- **Shell:** [Bash](https://www.gnu.org/software/bash/), [bash-completion](https://github.com/scop/bash-completion), [Starship](https://starship.rs), [zoxide](https://github.com/ajeetdsouza/zoxide)
+- **Search and files:** [ripgrep](https://github.com/BurntSushi/ripgrep), [fd](https://github.com/sharkdp/fd), [fzf](https://github.com/junegunn/fzf), [eza](https://github.com/eza-community/eza), [bat](https://github.com/sharkdp/bat), [glow](https://github.com/charmbracelet/glow), [jq](https://jqlang.github.io/jq/), [ast-grep](https://ast-grep.github.io)
+- **Terminal:** [Vim](https://github.com/vim/vim), [tmux](https://github.com/tmux/tmux), [herdr](https://herdr.dev), [Ghostty](https://ghostty.org), [Fira Code Nerd Font](https://github.com/ryanoasis/nerd-fonts)
+- **Git:** [git](https://git-scm.com), [Delta](https://github.com/dandavison/delta), [lazygit](https://github.com/jesseduffield/lazygit), [GitHub CLI](https://cli.github.com), [Worktrunk](https://worktrunk.dev), [Hunk](https://hunk.dev), [Betterleaks](https://betterleaks.com), [Lefthook](https://github.com/evilmartians/lefthook)
+- **Runtimes and services:** [mise](https://mise.jdx.dev), [Overmind](https://github.com/DarthSim/overmind), [Docker Desktop](https://www.docker.com/products/docker-desktop), [lazydocker](https://github.com/jesseduffield/lazydocker), [mkcert](https://github.com/FiloSottile/mkcert), [Heroku CLI](https://devcenter.heroku.com/articles/heroku-cli)
+- **Databases:** [PostgreSQL 19](https://www.postgresql.org), [pgvector](https://github.com/pgvector/pgvector), [Redis](https://redis.io)
+- **Documents and media:** [Poppler](https://poppler.freedesktop.org), [Pandoc](https://pandoc.org), [resvg](https://github.com/linebender/resvg), [FFmpeg](https://ffmpeg.org)
+- **System:** [btop](https://github.com/aristocratos/btop), [Secretive](https://github.com/maxgoedjen/secretive), [pam-reattach](https://github.com/fabianishere/pam_reattach)
+- **Agents:** [Claude Code](https://claude.com/product/claude-code), [Codex](https://github.com/openai/codex), [Antigravity CLI](https://antigravity.google/product/antigravity-cli), [OpenCode](https://opencode.ai), [Claude](https://claude.com/download), [ChatGPT](https://chatgpt.com), [CodexBar](https://codexbar.app)
+- **Browsers:** [Firefox](https://www.mozilla.org/firefox/), [Chrome](https://www.google.com/chrome/), [Brave](https://brave.com)
+- **Apps:** [Loom](https://www.loom.com), [Word](https://www.microsoft.com/en-US/microsoft-365/word), [Drata Agent](https://drata.com), [Windows App](https://aka.ms/WindowsApp), [Obsidian](https://obsidian.md), [Proton VPN](https://protonvpn.com), [Slack](https://slack.com), [Tailscale](https://tailscale.com), [Tuple](https://tuple.app)
 
-The remaining macOS packages in the [Brewfile](Brewfile):
+## Updating
 
-- Shell and terminal: `bash`, `bash-completion@2`, `zoxide`, `font-fira-code-nerd-font`
-- Files and media: `fd`, `glow`, `jq`, `ffmpeg`
-- Git and hooks: `git`, `gh`, `lefthook`
-- Development services: `lazydocker`, `docker-desktop`, `mkcert`, `heroku`
-- Databases: `postgresql@19`, `pgvector`, `redis`
-- Authentication: `pam-reattach` (Touch ID for sudo inside tmux)
-- Agents and companion apps: `claude-code@latest`, `codex`, `antigravity-cli`, `opencode`, `claude`, `chatgpt`, `codexbar`
-- Browsers: `firefox`, `google-chrome`, `brave-browser`
-- Apps: `loom`, `microsoft-word`, `drata-agent`, `windows-app`, `obsidian`, `protonvpn`, `slack`, `tailscale-app`, `tuple`
-
-## macOS settings
-
-- Caps Lock as Control, for the tmux prefix `C-s`: System Settings > Keyboard >
-  Keyboard Shortcuts > Modifier Keys.
-- Spotlight with clipboard results replaces a clipboard manager; built-in
-  window tiling replaces a snapping app.
+```sh
+cd ~/code/dotfiles && git pull && ./install.sh --brew
+brew bundle upgrade --file=Brewfile
+brew bundle cleanup --file=Brewfile   # --force removes
+```
