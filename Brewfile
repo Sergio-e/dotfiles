@@ -19,6 +19,7 @@ brew "fd"
 brew "fzf"                      # shell key bindings and the Vim plugin
 brew "eza"                      # aliases: lls / l / la / lsd
 brew "bat"                      # also the MANPAGER
+brew "glow"                     # renders Markdown in the terminal
 brew "jq"                       # also config/herdr/navigate.sh
 brew "ast-grep"                 # structural search; agents get its skill
 
@@ -26,7 +27,7 @@ brew "ast-grep"                 # structural search; agents get its skill
 brew "vim"
 brew "tmux"                     # Overmind needs it; bin/tat; fallback
 brew "herdr"                    # agent workspaces; config/herdr
-cask "ghostty"                  # config/ghostty
+cask "ghostty"
 cask "font-fira-code-nerd-font" # Ghostty's font
 
 # Git and review
@@ -35,14 +36,14 @@ brew "git-delta"                # gitconfig pager
 brew "lazygit"
 brew "gh"
 brew "worktrunk"                # `wt`: create and find worktrees
-brew "hunk"                     # interactive review
+brew "hunk"
 brew "betterleaks"              # staged-secrets hook in gitconfig_macos
 brew "lefthook"
 
 # Runtimes, processes and services
 brew "mise"                     # Ruby, Node, Rust and uv; config/mise
 brew "overmind"                 # runs Procfiles (bin/dev)
-brew "lazydocker"               # terminal UI for Docker
+brew "lazydocker"
 cask "docker-desktop"           # free while under 250 staff and US$10M revenue; else Colima
 brew "mkcert"                   # local HTTPS certificate for the add-in
 brew "heroku"                   # deploys; gitconfig credential helper
@@ -75,9 +76,9 @@ cask "chatgpt"                  # Codex's MCP bridge needs it
 cask "codexbar"                 # menu bar usage limits: Claude, Codex, Antigravity
 
 # Browsers
-cask "firefox"                  # daily
-cask "google-chrome"            # testing
-cask "brave-browser"            # testing
+cask "firefox"
+cask "google-chrome"
+cask "brave-browser"
 
 # Apps
 cask "loom"

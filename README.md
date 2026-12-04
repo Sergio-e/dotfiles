@@ -10,73 +10,52 @@ cd ~/code/dotfiles
 ./install.sh --all   # symlinks, tpm, vim-plug; on macOS also brew bundle
 ```
 
-On macOS, `brew bundle cleanup` removes anything the `Brewfile` doesn't list:
+Re-running is safe: anything real it would overwrite moves to
+`~/.dotfiles-backup/<timestamp>/`. Put your git name and email in
+`~/.gitconfig_local`. On Omarchy only the shared files and `config/hypr` are
+linked; `bashrc` and `tmux.conf` are sourced from Omarchy's own files.
 
-```sh
-brew bundle cleanup --file="$HOME/code/dotfiles/Brewfile"   # add --force to remove
-```
-
-Re-running is safe. Anything real that would be overwritten is moved to
-`~/.dotfiles-backup/<timestamp>/` first. Put your git name and email in
-`~/.gitconfig_local`, which the script creates empty if it is missing.
-
-The script picks what to link from `uname -s`:
-
-| | macOS | Omarchy |
-| --- | --- | --- |
-| Shell | `bash_profile` | Omarchy's `~/.bashrc`, plus one line sourcing `bashrc` |
-| Packages | `Brewfile` | preinstalled; the script lists the few that are not |
-| Runtimes | `config/mise/config.toml`, then `mise install` | Omarchy's mise |
-| Terminal | `config/ghostty` | Omarchy's |
-| Desktop | | `config/hypr` |
-| tmux | `tmux.conf` linked to `~/.tmux.conf` | Omarchy's `~/.config/tmux/tmux.conf`, plus one line sourcing `tmux.conf` |
-| Git | `gitconfig_macos` (secret-scanning hook) | |
-| Agents | `claude/` hook and settings, `agents/skills` | |
-| Both | `aliases`, `gitconfig`, `gitignore`, `vim/vimrc`, `config/herdr`, `config/starship.toml` | same |
+On macOS, `brew bundle cleanup --file="$HOME/code/dotfiles/Brewfile"` lists
+what the `Brewfile` doesn't; add `--force` to remove it.
 
 ## Tools
 
-- [Ghostty](https://ghostty.org) is a fast, native terminal emulator.
-- [starship](https://starship.rs) is the shell prompt.
-- [herdr](https://herdr.dev) runs coding agents side by side.
-- [mise](https://mise.jdx.dev) manages every runtime: Ruby, Node, uv, and Rust per project.
-- [Vim](https://github.com/vim/vim) is a highly configurable text editor built to make creating and changing any kind of text very efficient.
-- [tmux](https://github.com/tmux/tmux) is a terminal multiplexer: it enables a number of terminals to be created, accessed, and controlled from a single screen.
-- [Worktrunk](https://worktrunk.dev) creates and lists git worktrees, one per task.
-- [lazygit](https://github.com/jesseduffield/lazygit) simple terminal UI for git commands.
-- [Hunk](https://hunk.dev) reviews diffs interactively.
-- [Delta](https://github.com/dandavison/delta) A syntax-highlighting pager for git, diff, and grep output
-- [Betterleaks](https://betterleaks.com) scans staged changes for secrets before each commit.
-- [Secretive](https://github.com/maxgoedjen/secretive) keeps SSH keys in the Secure Enclave.
-- [Overmind](https://github.com/DarthSim/overmind) is a process manager for Procfile-based applications and tmux.
-- [fzf](https://github.com/junegunn/fzf) is a general-purpose command-line fuzzy finder.
-- [ripgrep](https://github.com/BurntSushi/ripgrep) a code searching tool, with a focus on speed.
-- [ast-grep](https://ast-grep.github.io) searches and rewrites code by syntax tree.
-- [eza](https://github.com/eza-community/eza) a modern replacement for `ls`.
-- [bat](https://github.com/sharkdp/bat) a `cat` clone with syntax highlighting and Git integration.
-- [btop](https://github.com/aristocratos/btop) shows processes and resource use.
-- [Poppler](https://poppler.freedesktop.org), [Pandoc](https://pandoc.org) and [resvg](https://github.com/linebender/resvg) turn PDFs, Office files and SVGs into text and images agents can read.
+- [Ghostty](https://ghostty.org): terminal
+- [Starship](https://starship.rs): shell prompt
+- [herdr](https://herdr.dev): coding agents side by side
+- [mise](https://mise.jdx.dev): every runtime (Ruby, Node, uv, Rust)
+- [Vim](https://github.com/vim/vim): editor
+- [tmux](https://github.com/tmux/tmux): terminal multiplexer
+- [Worktrunk](https://worktrunk.dev): one git worktree per task
+- [lazygit](https://github.com/jesseduffield/lazygit): terminal UI for git
+- [Hunk](https://hunk.dev): interactive diff review
+- [Delta](https://github.com/dandavison/delta): syntax-highlighting pager for git
+- [Betterleaks](https://betterleaks.com): secret scan before each commit
+- [Secretive](https://github.com/maxgoedjen/secretive): SSH keys in the Secure Enclave
+- [Overmind](https://github.com/DarthSim/overmind): runs Procfiles in tmux
+- [fzf](https://github.com/junegunn/fzf): fuzzy finder
+- [ripgrep](https://github.com/BurntSushi/ripgrep): fast code search
+- [ast-grep](https://ast-grep.github.io): search and rewrite code by syntax tree
+- [eza](https://github.com/eza-community/eza): `ls` replacement
+- [bat](https://github.com/sharkdp/bat): `cat` with syntax highlighting
+- [btop](https://github.com/aristocratos/btop): processes and resource use
+- [Poppler](https://poppler.freedesktop.org), [Pandoc](https://pandoc.org) and [resvg](https://github.com/linebender/resvg): turn PDFs, Office files and SVGs into text and images agents can read
 
-## Other
+The remaining macOS packages in the [Brewfile](Brewfile):
 
-### Tmux config
+- Shell and terminal: `bash`, `bash-completion@2`, `zoxide`, `font-fira-code-nerd-font`
+- Files and media: `fd`, `glow`, `jq`, `ffmpeg`
+- Git and hooks: `git`, `gh`, `lefthook`
+- Development services: `lazydocker`, `docker-desktop`, `mkcert`, `heroku`
+- Databases: `postgresql@19`, `pgvector`, `redis`
+- Authentication: `pam-reattach` (Touch ID for sudo inside tmux)
+- Agents and companion apps: `claude-code@latest`, `codex`, `antigravity-cli`, `opencode`, `claude`, `chatgpt`, `codexbar`
+- Browsers: `firefox`, `google-chrome`, `brave-browser`
+- Apps: `loom`, `microsoft-word`, `drata-agent`, `windows-app`, `obsidian`, `protonvpn`, `slack`, `tailscale-app`, `tuple`
 
-The prefix is `C-s`. Remap Caps Lock to Control so it can be pressed from the
-home row: System Settings > Keyboard > Keyboard Shortcuts > Modifier Keys.
+## macOS settings
 
-### macOS built-ins
-
-Spotlight (with clipboard results turned on) launches apps and finds recent
-clipboard entries, and macOS's own window tiling arranges windows, so no
-clipboard manager or window snapping app is needed.
-
-### Touch ID for sudo
-
-`install.sh` prints the two lines for `/etc/pam.d/sudo_local` (pam-reattach
-first, so Touch ID also works inside tmux) when they're missing.
-
-### References
-
-- [Upcase](https://thoughtbot.com/upcase/)
-- [Command line tools](https://jvns.ca/blog/2022/04/12/a-list-of-new-ish--command-line-tools/)
-- [Modern Unix](https://github.com/ibraheemdev/modern-unix)
+- Caps Lock as Control, for the tmux prefix `C-s`: System Settings > Keyboard >
+  Keyboard Shortcuts > Modifier Keys.
+- Spotlight with clipboard results replaces a clipboard manager; built-in
+  window tiling replaces a snapping app.
