@@ -277,13 +277,6 @@ case "$OS" in
     - mise install   (Ruby, Node, uv and agent-browser from config/mise/config.toml)
     - ./install.sh --all   (if not run yet: brew bundle, tpm, vim-plug, login shell)
 NEXT
-    if [ -f /opt/homebrew/lib/pam/pam_reattach.so ] && ! grep -qs pam_reattach /etc/pam.d/sudo_local; then
-      cat <<'PAM'
-    - Touch ID for sudo, inside tmux too (needs sudo):
-        printf '%s\n' 'auth       optional       /opt/homebrew/lib/pam/pam_reattach.so ignore_ssh' \
-          'auth       sufficient     pam_tid.so' | sudo tee /etc/pam.d/sudo_local
-PAM
-    fi
     # Apple preinstalls these on new Macs; they are the big ones.
     apps=""
     for app in GarageBand iMovie; do

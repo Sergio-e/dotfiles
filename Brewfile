@@ -63,7 +63,6 @@ brew "resvg"                    # SVG to PNG; sips covers ordinary images
 brew "btop"
 
 # Keys and permissions
-brew "pam-reattach"             # Touch ID sudo inside tmux; /etc/pam.d/sudo_local
 cask "secretive"                # GitHub SSH key in the Secure Enclave
 
 # Agents
