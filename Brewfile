@@ -91,8 +91,3 @@ cask "protonvpn"
 cask "slack"
 cask "tailscale-app", greedy: true   # same as Word
 cask "tuple"
-
-# App Store apps. On a new Mac, sign in to the App Store, then run
-# `sudo mas install 402592703` if brew bundle cannot (mas installs as root).
-brew "mas"
-mas "Time Out", id: 402592703   # break reminders; opens at login only if you turn that on
