@@ -130,12 +130,15 @@ let g:ale_virtualtext_cursor = 'disabled'
 let g:ale_sign_error = '>'
 let g:ale_sign_warning = '-'
 
-" Color schemes
-colorscheme gruvbox
-" Enable italics, Make sure this is immediately after colorscheme
-" https://stackoverflow.com/questions/3494435/vimrc-make-comments-italic
-highlight Comment cterm=italic gui=italic
-set background=dark    " Setting dark mode
+" Color schemes. Comments go italic on every load of a colorscheme (Goyo
+" reloads it on exit). 'background' comes first: setting it reloads the
+" colorscheme. silent! keeps a fresh install quiet until :PlugInstall.
+augroup italic_comments
+  autocmd!
+  autocmd ColorScheme * highlight Comment cterm=italic gui=italic
+augroup END
+set background=dark
+silent! colorscheme gruvbox
 
 " In many terminal emulators the mouse works just fine, thus enable it.
 if has('mouse')
@@ -216,14 +219,28 @@ nnoremap <Leader>d ddO
 nnoremap <Leader>, 0w
 nnoremap <Leader>. $
 nnoremap <Leader>o o<esc>
-nnoremap <c-j> <c-w>j
-nnoremap <c-k> <c-w>k
-nnoremap <c-h> <c-w>h
-nnoremap <c-l> <c-w>l
 nnoremap <Leader>ddf :call delete(expand('%'))<cr>
 nnoremap <Leader><space> :noh<cr>
 nnoremap <Leader>ac :tabnew app/controllers/application_controller.rb<cr>
 nnoremap <Leader>um :tabnew app/models/user.rb<cr>
+
+" C-h/j/k/l: vim-tmux-navigator moves across Vim windows and on into tmux
+" panes. It knows only tmux, so under herdr (navigate.sh hands these keys to
+" Vim) the edge of Vim's windows moves focus to the next herdr pane here.
+if !empty($HERDR_PANE_ID) && empty($TMUX)
+  let g:tmux_navigator_no_mappings = 1
+  function! s:HerdrNavigate(key, direction) abort
+    let l:window = winnr()
+    execute 'wincmd ' . a:key
+    if winnr() == l:window
+      call system('herdr pane focus --pane ' . shellescape($HERDR_PANE_ID) . ' --direction ' . a:direction)
+    endif
+  endfunction
+  nnoremap <silent> <c-h> :<C-u>call <SID>HerdrNavigate('h', 'left')<CR>
+  nnoremap <silent> <c-j> :<C-u>call <SID>HerdrNavigate('j', 'down')<CR>
+  nnoremap <silent> <c-k> :<C-u>call <SID>HerdrNavigate('k', 'up')<CR>
+  nnoremap <silent> <c-l> :<C-u>call <SID>HerdrNavigate('l', 'right')<CR>
+endif
 
 " }}}
 

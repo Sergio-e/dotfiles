@@ -39,7 +39,6 @@
     ]
   },
   "sandbox": {
-    "enabled": false,
     "failIfUnavailable": true,
     "network": {
       "allowLocalBinding": true

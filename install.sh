@@ -45,12 +45,14 @@ link() {
 
   mkdir -p "$(dirname "$dst")"
 
-  # Move anything real out of the way rather than destroying it. A symlink
-  # that points somewhere else is replaced without ceremony.
+  # Move anything real out of the way rather than destroying it, under its
+  # path from home: two config.toml files must not land on one name. A
+  # symlink that points somewhere else is replaced without ceremony.
   if [ -e "$dst" ] && [ ! -L "$dst" ]; then
-    mkdir -p "$BACKUP"
-    mv "$dst" "$BACKUP/"
-    info "moved existing ${dst/#"$HOME"/\~} to ${BACKUP/#"$HOME"/\~}/"
+    local rel="${dst#"$HOME"/}"
+    mkdir -p "$(dirname "$BACKUP/$rel")"
+    mv "$dst" "$BACKUP/$rel"
+    info "moved existing ${dst/#"$HOME"/\~} to ${BACKUP/#"$HOME"/\~}/$rel"
   fi
 
   ln -sfn "$src" "$dst"
@@ -89,6 +91,7 @@ link vim/vimrc                "$HOME/.vimrc"
 link config/herdr/config.toml "$HOME/.config/herdr/config.toml"
 link config/herdr/navigate.sh "$HOME/.config/herdr/navigate.sh"
 link config/starship.toml    "$HOME/.config/starship.toml"
+link config/bat/config        "$HOME/.config/bat/config"
 prune "$HOME/.fzf.bash"
 prune "$HOME/.git_template"
 prune "$HOME/.config/tmuxinator/dotfiles.yml"
@@ -120,8 +123,9 @@ case "$OS" in
     prune "$HOME/.config/alacritty/alacritty.toml"
     ;;
   Linux)
-    # Omarchy owns the shell rc, the terminal and the editor setup, so only
-    # the desktop configs are linked.
+    # Omarchy owns the shell rc and the tmux config, so beyond the shared
+    # links above only the desktop config is linked; ours are sourced from
+    # the end of Omarchy's files.
     link config/hypr          "$HOME/.config/hypr"
     hook "$HOME/.bashrc" "[ -f \"$DOTFILES/bashrc\" ] && source \"$DOTFILES/bashrc\""
     # tmux reads ~/.tmux.conf first and ~/.config/tmux/tmux.conf (Omarchy's)
@@ -143,14 +147,16 @@ if [ "$OS" = Darwin ]; then
     info "SKIP  /usr/bin/jq not found"
   else
     [ -s "$settings" ] || { mkdir -p "$(dirname "$settings")"; echo '{}' > "$settings"; }
-    merged="$(/usr/bin/jq --slurpfile ours "$DOTFILES/claude/settings.json" -f "$DOTFILES/claude/merge.jq" "$settings")"
+    merged="$(/usr/bin/jq --slurpfile ours "$DOTFILES/claude/settings.json" \
+      --slurpfile retired "$DOTFILES/claude/retired.json" \
+      -f "$DOTFILES/claude/merge.jq" "$settings")"
     if [ "$merged" = "$(/usr/bin/jq . "$settings")" ]; then
       info "ok    ~/.claude/settings.json"
     else
-      mkdir -p "$BACKUP"
-      cp "$settings" "$BACKUP/claude-settings.json"
+      mkdir -p "$BACKUP/.claude"
+      cp "$settings" "$BACKUP/.claude/settings.json"
       printf '%s\n' "$merged" > "$settings"
-      info "merge ~/.claude/settings.json (previous copy in ${BACKUP/#"$HOME"/\~}/)"
+      info "merge ~/.claude/settings.json (previous copy in ${BACKUP/#"$HOME"/\~}/.claude/)"
     fi
   fi
 

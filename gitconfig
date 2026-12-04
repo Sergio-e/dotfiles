@@ -1,6 +1,3 @@
-[include]
-  path = ~/.gitconfig_local
-  path = ~/.gitconfig_macos   # macOS only; missing elsewhere
 [alias]
   st=status
   a=add .
@@ -46,6 +43,7 @@
 
 [delta]
     features = decorations
+    syntax-theme = gruvbox-dark
 
 [delta "interactive"]
     keep-plus-minus-markers = false
@@ -60,3 +58,8 @@
     hunk-header-style = file line-number syntax
 [credential "https://git.heroku.com"]
 	helper = !heroku git:credentials
+
+# Last, so a machine's own settings win over everything above.
+[include]
+  path = ~/.gitconfig_local
+  path = ~/.gitconfig_macos   # macOS only; missing elsewhere

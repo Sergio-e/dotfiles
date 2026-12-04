@@ -67,15 +67,19 @@ alias ock='OPENCODE_CONFIG_CONTENT='\''{"provider":{"moonshotai":{"models":{"kim
 
 # Claude - fix the tmux window name where the native installer's binary is named
 # after its version (Omarchy). The macOS cask's binary is already named claude.
+# Only from a prompt, and always on this pane's window: without -t, tmux acts
+# on whichever window is active by the time Claude exits.
 claude() {
-  if [ -n "$TMUX" ]; then
-    tmux set-window-option automatic-rename off
-    tmux rename-window "claude"
+  local pane=
+  [[ $- == *i* && -n ${TMUX_PANE:-} ]] && pane=$TMUX_PANE
+  if [ -n "$pane" ]; then
+    tmux set-window-option -t "$pane" automatic-rename off
+    tmux rename-window -t "$pane" "claude"
   fi
   local status=0
   _agent_with_review claude "$@" || status=$?
-  if [ -n "$TMUX" ]; then
-    tmux set-window-option automatic-rename on
+  if [ -n "$pane" ]; then
+    tmux set-window-option -t "$pane" automatic-rename on
   fi
   return "$status"
 }
