@@ -206,6 +206,19 @@ KEYS
   [ "$(defaults read com.apple.dock mru-spaces 2> /dev/null)" = 0 ] || { defaults write com.apple.dock mru-spaces -bool false; dock=set; }
   [ "$dock" = ok ] || killall Dock
   info "$dock   Dock"
+
+  # Menu bar apps that open at login.
+  login_items="$(osascript -e 'tell application "System Events" to get the name of every login item' 2> /dev/null || true)"
+  for app in CodexBar; do
+    if [ ! -d "/Applications/$app.app" ]; then
+      info "SKIP  $app at login (not installed)"
+    elif [[ ", $login_items, " == *", $app, "* ]]; then
+      info "ok    $app at login"
+    else
+      osascript -e "tell application \"System Events\" to make login item at end with properties {path:\"/Applications/$app.app\", hidden:false}" > /dev/null
+      info "set   $app at login"
+    fi
+  done
 fi
 
 step "Git identity"
