@@ -42,7 +42,8 @@ brew "lefthook"
 # Runtimes, processes and services
 brew "mise"                     # Ruby, Node, Rust and uv; config/mise
 brew "overmind"                 # runs Procfiles (bin/dev)
-brew "lazydocker"               # Docker Desktop comes from Docker
+brew "lazydocker"               # terminal UI for Docker
+cask "docker-desktop"           # free while under 250 staff and US$10M revenue; else Colima
 brew "mkcert"                   # local HTTPS certificate for the add-in
 brew "heroku"                   # deploys; gitconfig credential helper
 
