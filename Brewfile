@@ -87,5 +87,5 @@ cask "windows-app"
 cask "obsidian"
 cask "protonvpn"
 cask "slack"
-cask "tailscale-app", greedy: true   # same as Word
+cask "tailscale-app"
 cask "tuple"
