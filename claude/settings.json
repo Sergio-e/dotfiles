@@ -41,9 +41,6 @@
   "sandbox": {
     "enabled": false,
     "failIfUnavailable": true,
-    "excludedCommands": [
-      "docker compose *"
-    ],
     "network": {
       "allowLocalBinding": true
     },

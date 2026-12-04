@@ -142,7 +142,7 @@ if [ "$OS" = Darwin ]; then
   if [ ! -x /usr/bin/jq ]; then
     info "SKIP  /usr/bin/jq not found"
   else
-    [ -f "$settings" ] || { mkdir -p "$(dirname "$settings")"; echo '{}' > "$settings"; }
+    [ -s "$settings" ] || { mkdir -p "$(dirname "$settings")"; echo '{}' > "$settings"; }
     merged="$(/usr/bin/jq --slurpfile ours "$DOTFILES/claude/settings.json" -f "$DOTFILES/claude/merge.jq" "$settings")"
     if [ "$merged" = "$(/usr/bin/jq . "$settings")" ]; then
       info "ok    ~/.claude/settings.json"

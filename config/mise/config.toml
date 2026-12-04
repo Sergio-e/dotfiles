@@ -10,4 +10,4 @@ uv = "latest"
 "npm:agent-browser" = "0.45.0"   # pinned; the Homebrew formula pulls in Homebrew's Node
 
 [settings]
-idiomatic_version_file_enable_tools = ["ruby"]   # read a project's .ruby-version
+idiomatic_version_file_enable_tools = ["ruby", "rust"]   # read .ruby-version and rust-toolchain.toml

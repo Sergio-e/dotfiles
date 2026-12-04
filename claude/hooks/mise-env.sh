@@ -11,4 +11,8 @@
 dir="$(/usr/bin/jq -r '.new_cwd // .cwd // empty' 2> /dev/null)"
 [ -n "$dir" ] && cd "$dir" 2> /dev/null
 
+# Claude started from an app gets only the system PATH: add Homebrew's, which
+# mise keeps behind the checkout's runtimes.
+command -v brew > /dev/null || eval "$(/opt/homebrew/bin/brew shellenv)"
+
 /opt/homebrew/bin/mise hook-env --shell bash --force >> "$CLAUDE_ENV_FILE"
