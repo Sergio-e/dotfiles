@@ -6,12 +6,6 @@
     "type": "command",
     "command": "bash \"$HOME/.claude/statusline.sh\""
   },
-  "enabledPlugins": {
-    "ruby-lsp@claude-plugins-official": true,
-    "pyright-lsp@claude-plugins-official": true,
-    "typescript-lsp@claude-plugins-official": true,
-    "rust-analyzer-lsp@claude-plugins-official": true
-  },
   "hooks": {
     "SessionStart": [
       {
@@ -45,7 +39,7 @@
     ]
   },
   "sandbox": {
-    "enabled": true,
+    "enabled": false,
     "failIfUnavailable": true,
     "excludedCommands": [
       "docker compose *"
