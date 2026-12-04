@@ -114,6 +114,7 @@ case "$OS" in
       skill="$(basename "$skill")"
       link "agents/skills/$skill" "$HOME/.agents/skills/$skill"
       link "agents/skills/$skill" "$HOME/.claude/skills/$skill"
+      link "agents/skills/$skill" "$HOME/.gemini/config/skills/$skill"
     done
     link tmux.conf            "$HOME/.tmux.conf"
     link config/mise/config.toml "$HOME/.config/mise/config.toml"
