@@ -38,29 +38,9 @@ alias seed='rails db:seed'
 alias dbmr='rails db:migrate:reset'
 alias rubo='bundle exec rubocop -a'
 
-_agent_with_review() (
-  if [[ $- == *i* && -t 0 && -t 1 ]] &&
-    [[ $# == 1 || ( $1 == opencode && $# == 3 && $2 == -m ) ]] &&
-    command -v hunk >/dev/null && git rev-parse --show-toplevel >/dev/null 2>&1; then
-    if [[ -n ${TMUX_PANE:-} && -n ${TMUX:-} ]]; then
-      if pane=$(tmux split-window -d -h -t "$TMUX_PANE" -c "$PWD" -P -F '#{pane_id}' hunk diff --watch); then
-        trap 'tmux kill-pane -t "$pane" 2>/dev/null || :' EXIT
-      fi
-    elif [[ -n ${HERDR_PANE_ID:-} ]]; then
-      if pane=$(herdr pane split --current --direction right --cwd "$PWD" --no-focus | jq -er '.result.pane.pane_id'); then
-        trap 'herdr pane close "$pane" >/dev/null 2>&1 || :' EXIT
-        herdr pane run "$pane" 'exec hunk diff --watch' >/dev/null
-      fi
-    fi
-  fi
-  command "$@"
-)
-
-agy() { _agent_with_review agy "$@"; }
-
 # opencode. GIT_EDITOR=true so a rebase or commit it runs can't hang in vim
 # (Claude Code sets this itself). The aliases below go through this function.
-opencode() { GIT_EDITOR=true _agent_with_review opencode "$@"; }
+opencode() { GIT_EDITOR=true command opencode "$@"; }
 alias oco='OPENCODE_CONFIG_CONTENT='\''{"provider":{"openai":{"models":{"gpt-6-astra":{"options":{"reasoningEffort":"xhigh"}}}}}}'\'' opencode -m openai/gpt-6-astra'
 alias ocg='opencode -m google/gemini-4-argon'
 alias ock='OPENCODE_CONFIG_CONTENT='\''{"provider":{"moonshotai":{"models":{"kimi-k3.1-pro":{"options":{"reasoningEffort":"high"}}}}}}'\'' opencode -m moonshotai/kimi-k3.1-pro'
@@ -77,7 +57,7 @@ claude() {
     tmux rename-window -t "$pane" "claude"
   fi
   local status=0
-  _agent_with_review claude "$@" || status=$?
+  command claude "$@" || status=$?
   if [ -n "$pane" ]; then
     tmux set-window-option -t "$pane" automatic-rename on
   fi
