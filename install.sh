@@ -232,6 +232,14 @@ NEXT
           'auth       sufficient     pam_tid.so' | sudo tee /etc/pam.d/sudo_local
 PAM
     fi
+    # Apple preinstalls these on new Macs; they are the big ones.
+    apps=""
+    for app in GarageBand iMovie; do
+      if [ -d "/Applications/$app.app" ]; then apps="$apps /Applications/$app.app"; fi
+    done
+    if [ -n "$apps" ]; then
+      printf '    - Remove preinstalled apps you do not use (needs sudo):\n        sudo rm -rf%s\n' "$apps"
+    fi
     ;;
   Linux) cat <<'NEXT' ;;
   Not handled here, by design. Omarchy does not ship these:
