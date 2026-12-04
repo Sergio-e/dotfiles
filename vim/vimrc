@@ -14,7 +14,7 @@ Plug 'thoughtbot/vim-rspec'
 Plug 'vim-ruby/vim-ruby'
 Plug 'christoomey/vim-tmux-navigator'
 Plug 'slim-template/vim-slim'
-Plug 'junegunn/fzf', { 'do': { -> fzf#install() } }
+Plug 'junegunn/fzf'          " Vim integration only; the fzf binary comes from Homebrew or pacman
 Plug 'junegunn/fzf.vim'
 Plug 'junegunn/limelight.vim'
 Plug 'junegunn/goyo.vim'
@@ -211,7 +211,6 @@ inoremap <silent> <ESC>OD <Nop>
 " Normal mode ---{{{
 nnoremap <Leader>vi :tabedit ~/.vimrc<CR>
 nnoremap <Leader>so :source $MYVIMRC<CR>
-nnoremap <Leader>nvi :tabedit ~/.config/nvim/init.lua<CR>
 nnoremap <Leader>u vawU
 nnoremap <Leader>d ddO
 nnoremap <Leader>, 0w

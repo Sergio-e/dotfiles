@@ -1,4 +1,9 @@
 # macOS login shell. Omarchy keeps its own ~/.bashrc and sources `bashrc`.
+#
+# Everything above the interactive guard also reaches non-interactive login
+# shells (`bash -lc`, scripts, agents): paths, settings, private account
+# selectors and mise's shims. Completion, key bindings, history and the
+# prompt load below it.
 
 export PATH="$HOME/code/dotfiles/bin:$PATH:$HOME/.local/bin"
 
@@ -15,17 +20,25 @@ export LANG="${LANG:-en_US.UTF-8}"
 
 export MANPAGER="sh -c 'col -bx | bat -l man -p'"
 
-# Set PATH, MANPATH, etc., for Homebrew.
+# Set PATH, MANPATH, etc., for Homebrew. Homebrew's own settings live in
+# ~/.homebrew/brew.env (homebrew/brew.env), which every brew command reads.
 [ -x /opt/homebrew/bin/brew ] && eval "$(/opt/homebrew/bin/brew shellenv)"
-export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH" # keg-only: psql, pg_config
-# `brew bundle` would otherwise upgrade everything, pinned pgvector included.
-export HOMEBREW_BUNDLE_NO_UPGRADE=1
+# legacy-db profile: keg-only PostgreSQL 17 (psql, pg_config), where installed
+[ -d /opt/homebrew/opt/postgresql@17/bin ] && export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH"
 
-# ~/.extra is for settings that should not be committed.
+# Runtimes for shells that never show a prompt. Interactive shells activate
+# mise fully below, which also applies a project's [env].
+command -v mise > /dev/null && eval "$(mise activate bash --shims)"
+
+# ~/.extra is for settings that should not be committed, such as account
+# selectors (CLAUDE_CONFIG_DIR, CODEX_HOME, OPENCODE_CONFIG_DIR).
 for file in ~/.{aliases,extra}; do
 	[ -r "$file" ] && [ -f "$file" ] && source "$file";
 done;
 unset file;
+
+# Interactive shells only from here on.
+[[ $- == *i* ]] || return
 
 # fzf completion and Ctrl-T / Ctrl-R / Alt-C key bindings
 command -v fzf > /dev/null && eval "$(fzf --bash)"
@@ -59,7 +72,7 @@ fi;
 # what other shells have appended since the last prompt.
 PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND ;} history -a; history -n"
 
-# Ruby and Node versions, from ~/.config/mise/config.toml or a project's .ruby-version
+# Ruby, Node and the rest, from ~/.config/mise/config.toml or the project
 command -v mise > /dev/null && eval "$(mise activate bash)"
 command -v zoxide > /dev/null && eval "$(zoxide init bash)"
 

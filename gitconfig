@@ -1,5 +1,6 @@
 [include]
   path = ~/.gitconfig_local
+  path = ~/.gitconfig_macos   # macOS only; missing elsewhere
 [alias]
   st=status
   a=add .
@@ -57,5 +58,3 @@
     hunk-header-file-style = red
     hunk-header-line-number-style = "#067a00"
     hunk-header-style = file line-number syntax
-[credential "https://git.heroku.com"]
-	helper = !heroku git:credentials

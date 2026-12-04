@@ -1,9 +1,13 @@
-# mise: Ruby and Node versions (macOS; Omarchy ships its own mise config).
-# A project's .ruby-version wins over the default below.
+# mise: default tools on macOS (Omarchy ships its own mise config). mise owns
+# every runtime; a checkout's own mise.toml, .ruby-version or
+# rust-toolchain.toml wins over these. Rust comes per checkout (mise runs
+# rustup itself), and uv manages each project's Python.
 
 [tools]
 ruby = "4.0.10"
 node = "22"
+uv = "latest"
+"npm:agent-browser" = "0.45.0"   # pinned; the Homebrew formula pulls in Homebrew's Node
 
 [settings]
 idiomatic_version_file_enable_tools = ["ruby"]   # read a project's .ruby-version

@@ -5,8 +5,11 @@
 # place is left alone.
 #
 #   ./install.sh            # link dotfiles, then print what else to do
-#   ./install.sh --brew     # macOS: also run `brew bundle`
+#   ./install.sh --brew     # macOS: also run `brew bundle install`
 #   ./install.sh --all      # --brew plus tpm, vim-plug, and the login shell
+#
+# macOS: list this Mac's Homebrew profiles in ~/.config/dotfiles/brew-profiles
+# first (see Brewfile).
 #
 set -euo pipefail
 
@@ -20,7 +23,7 @@ for arg in "$@"; do
   case "$arg" in
     --brew) DO_BREW=1 ;;
     --all)  DO_BREW=1; DO_EXTRAS=1 ;;
-    -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $arg (try --help)" >&2; exit 1 ;;
   esac
 done
@@ -94,14 +97,34 @@ prune "$HOME/.git_template"
 prune "$HOME/.config/tmuxinator/dotfiles.yml"
 prune "$HOME/.config/tmuxinator/rails.yml"
 
+# Homebrew reads brew.env from here (XDG_CONFIG_HOME/homebrew when that is set).
+BREW_CONFIG="${XDG_CONFIG_HOME:+$XDG_CONFIG_HOME/homebrew}"
+BREW_CONFIG="${BREW_CONFIG:-$HOME/.homebrew}"
+BREW_PROFILES="$HOME/.config/dotfiles/brew-profiles"
+
+# profile_selected <name>: is <name> listed in this Mac's brew-profiles?
+profile_selected() {
+  [ -f "$BREW_PROFILES" ] && sed 's/#.*//' "$BREW_PROFILES" | tr -d ' \t' | grep -qx "$1"
+}
+
 case "$OS" in
   Darwin)
     link bash_profile         "$HOME/.bash_profile"
+    link gitconfig_macos      "$HOME/.gitconfig_macos"
+    link homebrew/brew.env    "$BREW_CONFIG/brew.env"
+    link claude/hooks/mise-env.sh "$HOME/.claude/hooks/mise-env.sh"
+    # Each skill on its own, never the whole folders: other tools (such as
+    # `rex skill setup`) install their own skills there.
+    for skill in "$DOTFILES"/agents/skills/*/; do
+      skill="$(basename "$skill")"
+      link "agents/skills/$skill" "$HOME/.agents/skills/$skill"
+      link "agents/skills/$skill" "$HOME/.claude/skills/$skill"
+    done
     link tmux.conf            "$HOME/.tmux.conf"
-    link nvim                 "$HOME/.config/nvim"
     link config/mise/config.toml "$HOME/.config/mise/config.toml"
     link config/ghostty/config.ghostty "$HOME/.config/ghostty/config.ghostty"
     prune "$HOME/.bash_prompt"
+    prune "$HOME/.config/nvim"
     prune "$HOME/.config/alacritty/alacritty.toml"
     ;;
   Linux)
@@ -119,6 +142,27 @@ case "$OS" in
     ;;
 esac
 
+if [ "$OS" = Darwin ]; then
+  step "Claude Code settings"
+  # Merged rather than linked: ~/.claude/settings.json also holds private,
+  # machine-specific settings and hooks other tools add.
+  settings="$HOME/.claude/settings.json"
+  if [ ! -x /usr/bin/jq ]; then
+    info "SKIP  /usr/bin/jq not found"
+  else
+    [ -f "$settings" ] || { mkdir -p "$(dirname "$settings")"; echo '{}' > "$settings"; }
+    merged="$(/usr/bin/jq --slurpfile ours "$DOTFILES/claude/settings.json" -f "$DOTFILES/claude/merge.jq" "$settings")"
+    if [ "$merged" = "$(/usr/bin/jq . "$settings")" ]; then
+      info "ok    ~/.claude/settings.json"
+    else
+      mkdir -p "$BACKUP"
+      cp "$settings" "$BACKUP/claude-settings.json"
+      printf '%s\n' "$merged" > "$settings"
+      info "merge ~/.claude/settings.json (previous copy in ${BACKUP/#"$HOME"/\~}/)"
+    fi
+  fi
+fi
+
 step "Git identity"
 # gitconfig deliberately carries no name/email; they live here and are not
 # tracked, so a work machine and a personal one can differ.
@@ -132,15 +176,24 @@ else
 LOCAL
   info "created ~/.gitconfig_local - fill in name and email"
 fi
+if profile_selected rails && ! git config --file "$HOME/.gitconfig_local" --get credential.https://git.heroku.com.helper > /dev/null; then
+  info "rails profile: add Heroku's git credential helper to ~/.gitconfig_local:"
+  info "  git config --file ~/.gitconfig_local credential.https://git.heroku.com.helper '!heroku git:credentials'"
+fi
 
 if [ "$DO_BREW" -eq 1 ] && [ "$OS" != Darwin ]; then
   info "--brew is macOS only; skipping."
 elif [ "$DO_BREW" -eq 1 ]; then
   step "Homebrew packages"
-  if command -v brew > /dev/null 2>&1; then
-    brew bundle --file="$DOTFILES/Brewfile"
-  else
+  if ! command -v brew > /dev/null 2>&1; then
     info "Homebrew not installed. See https://brew.sh, then re-run."
+  elif [ ! -f "$BREW_PROFILES" ]; then
+    info "List this Mac's profiles in ${BREW_PROFILES/#"$HOME"/\~} first, one per line,"
+    info "from: baseline rails legacy-db personal work agent-apps. For example:"
+    info "  mkdir -p ~/.config/dotfiles && printf 'baseline\\n' > ${BREW_PROFILES/#"$HOME"/\~}"
+  else
+    # Always this absolute path, for install, check and cleanup alike.
+    brew bundle install --file="$DOTFILES/Brewfile"
   fi
 fi
 
@@ -183,11 +236,20 @@ fi
 step "Done"
 [ -d "$BACKUP" ] && info "Replaced files are in ${BACKUP/#"$HOME"/\~}/"
 case "$OS" in
-  Darwin) cat <<'NEXT' ;;
+  Darwin)
+    cat <<'NEXT'
   Then:
-    - mise install   (Ruby and Node from config/mise/config.toml)
+    - mise install   (Ruby, Node, uv and agent-browser from config/mise/config.toml)
     - ./install.sh --all   (if not run yet: brew bundle, tpm, vim-plug, login shell)
 NEXT
+    if [ -f /opt/homebrew/lib/pam/pam_reattach.so ] && ! grep -qs pam_reattach /etc/pam.d/sudo_local; then
+      cat <<'PAM'
+    - Touch ID for sudo, inside tmux too (needs sudo):
+        printf '%s\n' 'auth       optional       /opt/homebrew/lib/pam/pam_reattach.so ignore_ssh' \
+          'auth       sufficient     pam_tid.so' | sudo tee /etc/pam.d/sudo_local
+PAM
+    fi
+    ;;
   Linux) cat <<'NEXT' ;;
   Not handled here, by design. Omarchy does not ship these:
     - omarchy-pkg-add vim git-delta   (vimrc, gitconfig pager)

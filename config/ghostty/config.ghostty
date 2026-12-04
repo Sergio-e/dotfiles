@@ -9,6 +9,9 @@ theme = Gruvbox Dark
 maximize = true
 window-padding-balance = true
 copy-on-select = clipboard
+# No AppleScript control of the terminal: another app (or an agent) can't
+# script it to type or run commands.
+macos-applescript = false
 
 # Cmd+[ and Cmd+] switch tmux windows: each types the prefix (C-s is \x13),
 # then p or n. They replace Ghostty's own split navigation, which tmux covers.

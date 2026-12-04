@@ -1,23 +1,31 @@
 #!/bin/bash
 #
-# Attach or create tmux session named the same as current directory.
+# Attach to, or create, the tmux session for the current checkout. The name
+# is <repo>-<task>-<hash>: the repo, the branch (or the worktree's folder
+# when HEAD is detached), and a short hash of the checkout's path, so two
+# worktrees of one repo never share a session. Outside git it is
+# <folder>-<hash>. cksum keeps it portable to Omarchy.
 
-session_name="$(basename "$PWD" | tr . -)"
-
-session_exists() {
-  tmux list-sessions | sed -E 's/:.*$//' | grep -q "^$session_name$"
-}
-
-not_in_tmux() {
-  [ -z "$TMUX" ]
-}
-
-if not_in_tmux; then
-  tmux new-session -As "$session_name"
+if top="$(git rev-parse --show-toplevel 2> /dev/null)"; then
+  common="$(git rev-parse --path-format=absolute --git-common-dir)"
+  repo="$(basename "$(dirname "$common")")"
+  task="$(git branch --show-current)"
+  [ -n "$task" ] || task="$(basename "$top")"
+  name="$repo-$task"
 else
-  if ! session_exists; then
-    (TMUX='' tmux new-session -Ad -s "$session_name")
-  fi
-  tmux switch-client -t "$session_name"
+  top="$PWD"
+  name="$(basename "$PWD")"
 fi
 
+hash="$(printf '%s' "$top" | cksum | cut -d ' ' -f 1)"
+# tmux reserves . and : in target names; / would read as a path.
+session_name="$(printf '%s-%04x' "$name" $((hash % 65536)) | tr './:' '---')"
+
+if [ -z "$TMUX" ]; then
+  exec tmux new-session -As "$session_name"
+fi
+
+if ! tmux has-session -t "=$session_name" 2> /dev/null; then
+  TMUX='' tmux new-session -d -s "$session_name"
+fi
+tmux switch-client -t "=$session_name"
