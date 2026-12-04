@@ -24,7 +24,7 @@ The script picks what to link from `uname -s`:
 | Terminal | `config/ghostty` | Omarchy's |
 | Desktop | | `config/hypr` |
 | tmux | `tmux.conf` linked to `~/.tmux.conf` | Omarchy's `~/.config/tmux/tmux.conf`, plus one line sourcing `tmux.conf` |
-| Both | `aliases`, `gitconfig`, `vim/vimrc`, `config/herdr`, `config/starship.toml` | same |
+| Both | `aliases`, `gitconfig`, `gitignore`, `vim/vimrc`, `config/herdr`, `config/starship.toml` | same |
 
 ## Tools
 

@@ -14,7 +14,6 @@ Plug 'thoughtbot/vim-rspec'
 Plug 'vim-ruby/vim-ruby'
 Plug 'christoomey/vim-tmux-navigator'
 Plug 'slim-template/vim-slim'
-Plug 'vifm/vifm'
 Plug 'junegunn/fzf', { 'do': { -> fzf#install() } }
 Plug 'junegunn/fzf.vim'
 Plug 'junegunn/limelight.vim'
@@ -113,14 +112,12 @@ let g:lightline = { 'colorscheme': 'gruvbox' }
 " Ale (Linting)
 let g:ale_fixers = {
 \  'ruby': ['rubocop'],
-\  'rust': ['rustfmt'],
 \  'javascript': ['standard'],
 \  '*': ['remove_trailing_lines', 'trim_whitespace']
 \}
 let g:ale_linters = {
 \  'ruby': ['rubocop'],
-\  'javascript': ['standard'],
-\  'eruby': ['herb']
+\  'javascript': ['standard']
 \}
 let g:ale_fix_on_save = 0
 let g:ale_lint_on_save = 0
@@ -132,15 +129,6 @@ let g:ale_linters_explicit = 1
 let g:ale_virtualtext_cursor = 'disabled'
 let g:ale_sign_error = '>'
 let g:ale_sign_warning = '-'
-" Define the herb linter (.erb files are filetype eruby)
-call ale#linter#Define('eruby', {
-\   'name': 'herb',
-\   'lsp': 'stdio',
-\   'executable': 'herb-language-server',
-\   'command': '%e --stdio',
-\   'project_root': function('ale#ruby#FindProjectRoot'),
-\   'language': 'eruby',
-\})
 
 " Color schemes
 colorscheme gruvbox

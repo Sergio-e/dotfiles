@@ -114,6 +114,8 @@ case "$OS" in
     # prefix included. Sourced from the end of Omarchy's file, ours wins.
     hook "$HOME/.config/tmux/tmux.conf" "source-file \"$DOTFILES/tmux.conf\""
     prune "$HOME/.tmux.conf"
+    prune "$HOME/.config/walker"
+    prune "$HOME/.config/waybar"
     ;;
 esac
 
@@ -163,7 +165,8 @@ fi
 
 if [ "$DO_EXTRAS" -eq 1 ] && [ "$OS" = Darwin ]; then
   step "Login shell"
-  BREW_BASH="$(brew --prefix 2>/dev/null)/bin/bash"
+  BREW_BASH=""
+  command -v brew > /dev/null 2>&1 && BREW_BASH="$(brew --prefix)/bin/bash"
   if [ ! -x "$BREW_BASH" ]; then
     info "Homebrew bash not found; skipping."
   elif [ "$SHELL" = "$BREW_BASH" ]; then
@@ -183,9 +186,11 @@ case "$OS" in
   Darwin) cat <<'NEXT' ;;
   Then:
     - mise install   (Ruby and Node from config/mise/config.toml)
+    - ./install.sh --all   (if not run yet: brew bundle, tpm, vim-plug, login shell)
 NEXT
   Linux) cat <<'NEXT' ;;
   Not handled here, by design. Omarchy does not ship these:
     - omarchy-pkg-add vim git-delta   (vimrc, gitconfig pager)
+    - herdr   (config/herdr is linked; install from https://herdr.dev)
 NEXT
 esac

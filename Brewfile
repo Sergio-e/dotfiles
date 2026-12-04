@@ -18,7 +18,7 @@ brew "git-delta"            # gitconfig: core.pager = delta
 brew "ripgrep"              # `rg`; vimrc grepprg + FZF_DEFAULT_COMMAND
 brew "fzf"                  # bash_profile, and the vim fzf plugin
 brew "zoxide"               # bash_profile: eval "$(zoxide init bash)"
-brew "eza"                  # aliases: ls / l / la / lsd
+brew "eza"                  # aliases: lls / l / la / lsd
 brew "bat"                  # bash_profile: MANPAGER
 brew "fd"
 brew "sd"
@@ -38,7 +38,9 @@ cask "font-fira-code-nerd-font"  # the font Ghostty uses
 brew "gh"
 brew "lazygit"
 brew "lefthook"
-brew "mkcert"
+brew "mkcert"               # local HTTPS certificates
+brew "nss"                  # lets mkcert's certificates work in Firefox
+brew "openslide"            # bin/setup dependency
 brew "opencode"
 brew "heroku"               # deploys; gitconfig credential helper
 brew "ffmpeg"               # agents: trim recordings, grab frames, make GIFs
