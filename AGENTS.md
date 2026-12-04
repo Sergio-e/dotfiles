@@ -20,7 +20,7 @@ Personal dotfiles repo used on both macOS and Omarchy (Arch Linux). Config files
 - `gitconfig` — Git config (delta pager, aliases); user info loaded from `~/.gitconfig_local`
 - `gitconfig_macos` — macOS-only git config, included from `gitconfig` (git skips it where missing): the Betterleaks pre-commit hook
 - `homebrew/brew.env` — Homebrew settings every `brew` command reads, linked to `~/.homebrew/brew.env`: no brew upgrades of self-updating apps, no upgrades from `brew bundle install`
-- `claude/` — Claude Code: `hooks/mise-env.sh` (SessionStart/CwdChanged, loads mise's environment through `CLAUDE_ENV_FILE`) and `settings.json`, the public part of the user settings, merged by `install.sh` with `merge.jq`. Never put machine-specific or private settings in it
+- `claude/` — Claude Code: `hooks/mise-env.sh` (SessionStart/CwdChanged, loads mise's environment through `CLAUDE_ENV_FILE`), `statusline.sh` (model, context and 5-hour/7-day quota) and `settings.json`, the public part of the user settings, merged by `install.sh` with `merge.jq`. Never put machine-specific or private settings in it
 - `agents/skills/` — Agent skills, each linked on macOS into `~/.agents/skills` and `~/.claude/skills`
 - `config/ghostty/config.ghostty` — Terminal config, macOS only. Cmd+[ / Cmd+] type `C-s p` / `C-s n` to switch tmux windows
 - `config/starship.toml` — Prompt, on both macOS and Omarchy

@@ -113,6 +113,7 @@ case "$OS" in
     link gitconfig_macos      "$HOME/.gitconfig_macos"
     link homebrew/brew.env    "$BREW_CONFIG/brew.env"
     link claude/hooks/mise-env.sh "$HOME/.claude/hooks/mise-env.sh"
+    link claude/statusline.sh "$HOME/.claude/statusline.sh"
     # Each skill on its own, never the whole folders: other tools (such as
     # `rex skill setup`) install their own skills there.
     for skill in "$DOTFILES"/agents/skills/*/; do
