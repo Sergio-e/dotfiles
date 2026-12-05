@@ -89,6 +89,7 @@ cask "drata-agent"
 cask "windows-app"
 cask "obsidian"
 cask "protonvpn"
+cask "raycast"                  # launcher and clipboard history
 cask "slack"
 cask "tailscale-app"
 cask "tuple"

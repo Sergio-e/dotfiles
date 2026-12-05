@@ -22,7 +22,7 @@ plugins: `C-s I` in tmux, `:PlugInstall` in Vim. Then:
 - A [Secretive](https://github.com/maxgoedjen/secretive) key for GitHub
 - Caps Lock as Control
 - Seven desktops in Mission Control; F1–F4, F9 and F10 jump to the first six
-- Spotlight clipboard results and window tiling, in System Settings
+- Raycast on ⌘Space (disable Spotlight's shortcut in System Settings)
 
 Re-running is safe; replaced files go to `~/.dotfiles-backup/`.
 
@@ -49,7 +49,7 @@ Plus [herdr](https://herdr.dev).
 - **System:** [btop](https://github.com/aristocratos/btop), [Secretive](https://github.com/maxgoedjen/secretive)
 - **Agents:** [Claude Code](https://claude.com/product/claude-code), [Codex](https://github.com/openai/codex), [Antigravity CLI](https://antigravity.google/product/antigravity-cli), [OpenCode](https://opencode.ai), [Claude](https://claude.com/download), [ChatGPT](https://chatgpt.com), [CodexBar](https://codexbar.app), [agent-browser](https://agent-browser.dev), [Firecrawl](https://www.firecrawl.dev)
 - **Browsers:** [Firefox](https://www.mozilla.org/firefox/), [Chrome](https://www.google.com/chrome/), [Brave](https://brave.com)
-- **Apps:** [Loom](https://www.loom.com), [Word](https://www.microsoft.com/en-US/microsoft-365/word), [Drata Agent](https://drata.com), [Windows App](https://aka.ms/WindowsApp), [Obsidian](https://obsidian.md), [Proton VPN](https://protonvpn.com), [Slack](https://slack.com), [Tailscale](https://tailscale.com), [Tuple](https://tuple.app)
+- **Apps:** [Loom](https://www.loom.com), [Word](https://www.microsoft.com/en-US/microsoft-365/word), [Drata Agent](https://drata.com), [Windows App](https://aka.ms/WindowsApp), [Obsidian](https://obsidian.md), [Proton VPN](https://protonvpn.com), [Raycast](https://www.raycast.com), [Slack](https://slack.com), [Tailscale](https://tailscale.com), [Tuple](https://tuple.app)
 
 ## Updating
 
