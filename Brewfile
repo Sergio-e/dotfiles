@@ -28,6 +28,7 @@ brew "vim"
 brew "tmux"                     # Overmind needs it; bin/tat; fallback
 brew "herdr"                    # agent workspaces; config/herdr
 cask "ghostty"
+cask "rex-app"
 cask "font-fira-code-nerd-font" # Ghostty's font
 
 # Git and review
