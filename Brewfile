@@ -45,7 +45,7 @@ brew "lefthook"
 brew "mise"                     # Ruby, Node, Rust and uv; config/mise
 brew "overmind"                 # runs Procfiles (bin/dev)
 brew "lazydocker"
-cask "docker-desktop"           # free while under 250 staff and US$10M revenue; else Colima
+cask "docker-desktop"           # free while under 250 staff and US$10M revenue
 brew "mkcert"                   # local HTTPS certificate for the add-in
 brew "heroku"                   # deploys; gitconfig credential helper
 
@@ -81,8 +81,10 @@ cask "google-chrome"
 cask "brave-browser"
 
 # Apps
+tap "anomalyco/tap"
+cask "anomalyco/tap/hex"        # local voice dictation
 cask "loom"
-cask "microsoft-word", greedy: true  # its own updater doesn't run; `brew bundle upgrade` updates it
+cask "microsoft-word", greedy: true
 cask "drata-agent"
 cask "windows-app"
 cask "obsidian"
