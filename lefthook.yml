@@ -1,0 +1,9 @@
+pre-commit:
+  parallel: true
+  commands:
+    shellcheck-scripts:
+      glob: "{*.sh,**/*.sh,bin/*}"
+      run: shellcheck {staged_files}
+    shellcheck-bash-rc:
+      glob: "{bash_profile,bashrc,aliases}"
+      run: shellcheck -s bash {staged_files}

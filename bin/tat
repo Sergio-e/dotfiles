@@ -34,7 +34,9 @@ if [ -z "$TMUX" ] && [ -n "$REX_BLOCK" ]; then
   [ -n "$id" ] || id="$(rex new "$repo" -c "$PWD" --json | jq -r .session_id)"
   client="$(rex client ls -s "$REX_BLOCK" --json | jq -r \
     'first(.clients[] | select(.info.kind == "app") | .client_id) // empty')"
-  exec rex ${client:+-C "$client"} do session.select session_id="$id"
+  args=()
+  [ -n "$client" ] && args=(-C "$client")
+  exec rex "${args[@]}" "do" session.select session_id="$id"
 fi
 
 if [ -z "$TMUX" ]; then

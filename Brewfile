@@ -12,6 +12,7 @@ brew "bash"                     # login shell; macOS still ships bash 3.2
 brew "bash-completion@2"
 brew "starship"                 # prompt; config/starship.toml
 brew "zoxide"
+brew "shellcheck"               # shell script linter; lefthook.yml
 
 # Search, files and text
 brew "ripgrep"
@@ -21,6 +22,7 @@ brew "eza"                      # aliases: lls / l / la / lsd
 brew "bat"                      # also the MANPAGER
 brew "glow"                     # renders Markdown in the terminal
 brew "jq"                       # also config/herdr/navigate.sh
+brew "yq"                       # jq for YAML, TOML and XML
 brew "ast-grep"                 # structural search; agents get its skill
 
 # Terminal and multiplexers
@@ -47,7 +49,6 @@ brew "overmind"                 # runs Procfiles (bin/dev)
 brew "lazydocker"
 cask "docker-desktop"           # free while under 250 staff and US$10M revenue
 brew "mkcert"                   # local HTTPS certificate for the add-in
-brew "heroku"                   # deploys; gitconfig credential helper
 
 # Databases
 brew "postgresql@19"            # keg-only; bash_profile adds its bin

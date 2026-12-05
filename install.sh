@@ -214,11 +214,11 @@ if [ "$OS" = Darwin ]; then
 82  65535 124 8781824 false   (Shift variant)
 KEYS
   keys=ok
-  [ "$before" = "$(defaults export com.apple.symbolichotkeys -)" ] || keys=set
+  [ "$before" = "$(defaults export com.apple.symbolichotkeys -)" ] || keys="set"
   # F1-F12 act as function keys; the media keys need fn.
   if [ "$(defaults read -g com.apple.keyboard.fnState 2> /dev/null)" != 1 ]; then
     defaults write -g com.apple.keyboard.fnState -bool true
-    keys=set
+    keys="set"
   fi
   if [ "$keys" = set ]; then
     /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
@@ -254,17 +254,17 @@ PLIST
     printf '%s\n' "$caps_content" > "$caps_plist"
     launchctl bootout "gui/$(id -u)/$caps_label" 2> /dev/null || true
     launchctl bootstrap "gui/$(id -u)" "$caps_plist"
-    caps=set
+    caps="set"
   elif ! launchctl print "gui/$(id -u)/$caps_label" > /dev/null 2>&1; then
     launchctl bootstrap "gui/$(id -u)" "$caps_plist"
-    caps=set
+    caps="set"
   fi
   info "$caps   Caps Lock as Control"
 
   # Dock hidden; desktops keep their order, so each F-key stays on its desktop.
   dock=ok
-  [ "$(defaults read com.apple.dock autohide 2> /dev/null)" = 1 ] || { defaults write com.apple.dock autohide -bool true; dock=set; }
-  [ "$(defaults read com.apple.dock mru-spaces 2> /dev/null)" = 0 ] || { defaults write com.apple.dock mru-spaces -bool false; dock=set; }
+  [ "$(defaults read com.apple.dock autohide 2> /dev/null)" = 1 ] || { defaults write com.apple.dock autohide -bool true; dock="set"; }
+  [ "$(defaults read com.apple.dock mru-spaces 2> /dev/null)" = 0 ] || { defaults write com.apple.dock mru-spaces -bool false; dock="set"; }
   [ "$dock" = ok ] || killall Dock
   info "$dock   Dock"
 
@@ -272,14 +272,14 @@ PLIST
   # sweep the windows aside, and screenshots go to Downloads instead.
   desk=ok
   wm=com.apple.WindowManager
-  [ "$(defaults read $wm StandardHideDesktopIcons 2> /dev/null)" = 1 ] || { defaults write $wm StandardHideDesktopIcons -bool true; desk=set; }
-  [ "$(defaults read $wm StandardHideWidgets 2> /dev/null)" = 1 ] || { defaults write $wm StandardHideWidgets -bool true; desk=set; }
-  [ "$(defaults read $wm EnableStandardClickToShowDesktop 2> /dev/null)" = 0 ] || { defaults write $wm EnableStandardClickToShowDesktop -bool false; desk=set; }
+  [ "$(defaults read $wm StandardHideDesktopIcons 2> /dev/null)" = 1 ] || { defaults write $wm StandardHideDesktopIcons -bool true; desk="set"; }
+  [ "$(defaults read $wm StandardHideWidgets 2> /dev/null)" = 1 ] || { defaults write $wm StandardHideWidgets -bool true; desk="set"; }
+  [ "$(defaults read $wm EnableStandardClickToShowDesktop 2> /dev/null)" = 0 ] || { defaults write $wm EnableStandardClickToShowDesktop -bool false; desk="set"; }
   [ "$desk" = ok ] || killall WindowManager
   if [ "$(defaults read com.apple.screencapture location 2> /dev/null)" != "$HOME/Downloads" ]; then
     defaults write com.apple.screencapture location "$HOME/Downloads"
     killall SystemUIServer
-    desk=set
+    desk="set"
   fi
   # Sets the current desktop of each display; other desktops keep theirs.
   black="/System/Library/Desktop Pictures/Solid Colors/Black.png"
@@ -287,7 +287,7 @@ PLIST
   pics="${pics//"$black"/}"
   if [ -f "$black" ] && [ -n "${pics//, /}" ]; then
     osascript -e "tell application \"System Events\" to tell every desktop to set picture to \"$black\"" > /dev/null
-    desk=set
+    desk="set"
   fi
   info "$desk   Desktop"
 
@@ -344,7 +344,7 @@ elif [ "$DO_MAIN" -eq 1 ]; then
         current="$(printf '%s\n' "$spaces_json" | /usr/bin/jq -r --arg id "$bundle" '."app-bindings"[$id] // ""')"
         if [ "$current" != "$target" ]; then
           defaults write com.apple.spaces app-bindings -dict-add "$bundle" "$target"
-          assigned=set
+          assigned="set"
         fi
       done <<'MAIN_APPS'
 1|com.microsoft.word|Microsoft Word
@@ -409,7 +409,7 @@ case "$OS" in
   Darwin)
     cat <<'NEXT'
   Then:
-    - mise install   (Ruby, Node, uv, agent-browser and Firecrawl from config/mise/config.toml)
+    - mise install   (Ruby, Node, uv, agent-browser, Firecrawl and Heroku from config/mise/config.toml)
     - firecrawl init   (signs in to Firecrawl and adds its skills to the agents)
     - ./install.sh --all   (if not run yet: brew bundle, tpm, vim-plug, login shell)
 NEXT

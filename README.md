@@ -39,8 +39,8 @@ Plus [herdr](https://herdr.dev).
 
 ## Tools
 
-- **Shell:** [Bash](https://www.gnu.org/software/bash/), [bash-completion](https://github.com/scop/bash-completion), [Starship](https://starship.rs), [zoxide](https://github.com/ajeetdsouza/zoxide)
-- **Search and files:** [ripgrep](https://github.com/BurntSushi/ripgrep), [fd](https://github.com/sharkdp/fd), [fzf](https://github.com/junegunn/fzf), [eza](https://github.com/eza-community/eza), [bat](https://github.com/sharkdp/bat), [glow](https://github.com/charmbracelet/glow), [jq](https://jqlang.github.io/jq/), [ast-grep](https://ast-grep.github.io)
+- **Shell:** [Bash](https://www.gnu.org/software/bash/), [bash-completion](https://github.com/scop/bash-completion), [Starship](https://starship.rs), [zoxide](https://github.com/ajeetdsouza/zoxide), [ShellCheck](https://www.shellcheck.net)
+- **Search and files:** [ripgrep](https://github.com/BurntSushi/ripgrep), [fd](https://github.com/sharkdp/fd), [fzf](https://github.com/junegunn/fzf), [eza](https://github.com/eza-community/eza), [bat](https://github.com/sharkdp/bat), [glow](https://github.com/charmbracelet/glow), [jq](https://jqlang.github.io/jq/), [yq](https://mikefarah.gitbook.io/yq/), [ast-grep](https://ast-grep.github.io)
 - **Terminal:** [Vim](https://github.com/vim/vim), [tmux](https://github.com/tmux/tmux), [herdr](https://herdr.dev), [Ghostty](https://ghostty.org), [Fira Code Nerd Font](https://github.com/ryanoasis/nerd-fonts)
 - **Git:** [git](https://git-scm.com), [Delta](https://github.com/dandavison/delta), [lazygit](https://github.com/jesseduffield/lazygit), [GitHub CLI](https://cli.github.com), [Worktrunk](https://worktrunk.dev), [Hunk](https://hunk.dev), [Betterleaks](https://betterleaks.com), [Lefthook](https://github.com/evilmartians/lefthook)
 - **Runtimes and services:** [mise](https://mise.jdx.dev), [Overmind](https://github.com/DarthSim/overmind), [Docker Desktop](https://www.docker.com/products/docker-desktop), [lazydocker](https://github.com/jesseduffield/lazydocker), [mkcert](https://github.com/FiloSottile/mkcert), [Heroku CLI](https://devcenter.heroku.com/articles/heroku-cli)

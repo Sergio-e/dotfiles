@@ -9,7 +9,9 @@
 [ -x /opt/homebrew/bin/mise ] || exit 0
 
 dir="$(/usr/bin/jq -r '.new_cwd // .cwd // empty' 2> /dev/null)"
-[ -n "$dir" ] && cd "$dir" 2> /dev/null
+if [ -n "$dir" ]; then
+  cd "$dir" 2> /dev/null || exit 0
+fi
 
 # Claude started from an app gets only the system PATH: add Homebrew's, which
 # mise keeps behind the checkout's runtimes.

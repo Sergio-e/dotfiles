@@ -33,6 +33,7 @@ command -v mise > /dev/null && eval "$(mise activate bash --shims)"
 # ~/.extra is for settings that should not be committed, such as account
 # selectors (CLAUDE_CONFIG_DIR, CODEX_HOME, OPENCODE_CONFIG_DIR).
 for file in ~/.{aliases,extra}; do
+	# shellcheck source=/dev/null
 	[ -r "$file" ] && [ -f "$file" ] && source "$file";
 done;
 unset file;
@@ -65,6 +66,7 @@ shopt -s autocd globstar 2> /dev/null  # bash 4+; macOS bash 3.2 lacks both
 if [ -r "$HOMEBREW_PREFIX/etc/profile.d/bash_completion.sh" ]; then
 	# Ensure existing Homebrew v1 completions continue to work
 	export BASH_COMPLETION_COMPAT_DIR="$HOMEBREW_PREFIX/etc/bash_completion.d";
+	# shellcheck source=/dev/null
 	source "$HOMEBREW_PREFIX/etc/profile.d/bash_completion.sh";
 fi;
 
