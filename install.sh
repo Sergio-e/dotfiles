@@ -207,6 +207,29 @@ KEYS
   [ "$dock" = ok ] || killall Dock
   info "$dock   Dock"
 
+  # Black desktop with nothing on it: no icons or widgets, clicking it doesn't
+  # sweep the windows aside, and screenshots go to Downloads instead.
+  desk=ok
+  wm=com.apple.WindowManager
+  [ "$(defaults read $wm StandardHideDesktopIcons 2> /dev/null)" = 1 ] || { defaults write $wm StandardHideDesktopIcons -bool true; desk=set; }
+  [ "$(defaults read $wm StandardHideWidgets 2> /dev/null)" = 1 ] || { defaults write $wm StandardHideWidgets -bool true; desk=set; }
+  [ "$(defaults read $wm EnableStandardClickToShowDesktop 2> /dev/null)" = 0 ] || { defaults write $wm EnableStandardClickToShowDesktop -bool false; desk=set; }
+  [ "$desk" = ok ] || killall WindowManager
+  if [ "$(defaults read com.apple.screencapture location 2> /dev/null)" != "$HOME/Downloads" ]; then
+    defaults write com.apple.screencapture location "$HOME/Downloads"
+    killall SystemUIServer
+    desk=set
+  fi
+  # Sets the current desktop of each display; other desktops keep theirs.
+  black="/System/Library/Desktop Pictures/Solid Colors/Black.png"
+  pics="$(osascript -e 'tell application "System Events" to get picture of every desktop' 2> /dev/null || true)"
+  pics="${pics//"$black"/}"
+  if [ -f "$black" ] && [ -n "${pics//, /}" ]; then
+    osascript -e "tell application \"System Events\" to tell every desktop to set picture to \"$black\"" > /dev/null
+    desk=set
+  fi
+  info "$desk   Desktop"
+
   # Menu bar apps that open at login.
   login_items="$(osascript -e 'tell application "System Events" to get the name of every login item' 2> /dev/null || true)"
   for app in CodexBar; do
