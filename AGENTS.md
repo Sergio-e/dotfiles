@@ -4,7 +4,7 @@ Personal dotfiles for macOS and Omarchy (Arch Linux). This is the only agent ins
 
 ## Install
 
-- `./install.sh` symlinks files into place, backs up anything real it would replace and is safe to re-run. Its `link` calls are the map: add new dotfiles there. `--brew` adds `brew bundle install`; `--all` also adds tpm and vim-plug.
+- `./install.sh` symlinks files into place, backs up anything real it would replace and is safe to re-run. Its `link` calls are the map: add new dotfiles there. `--brew` adds `brew bundle install`; `--all` also adds tpm and vim-plug; `--main` adds main-Mac-only desktop app assignments and login items.
 - It branches on `uname -s`. Both systems get the shared links at the top (aliases, git, Vim, herdr, starship, bat). Omarchy owns and rewrites `~/.bashrc` and `~/.config/tmux/tmux.conf`, so beyond those it links only `config/hypr` and appends a line to each of those files that sources `bashrc` / `tmux.conf`, so ours load last and win.
 - Where an app keeps its own files in a folder (herdr's sockets, other tools' skills), link the entries inside it, not the folder.
 - On macOS it also sets keyboard shortcuts and Dock settings with `defaults write` (the "Keyboard and desktops" step); add new system settings there.

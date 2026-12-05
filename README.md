@@ -20,9 +20,9 @@ plugins: `C-s I` in tmux, `:PlugInstall` in Vim. Then:
 - Git name and email in `~/.gitconfig_local`
 - `firecrawl init`: signs in to Firecrawl and adds its skills to the agents
 - A [Secretive](https://github.com/maxgoedjen/secretive) key for GitHub
-- Caps Lock as Control
 - Seven desktops in Mission Control; F1–F4, F9 and F10 jump to the first six
-- Raycast on ⌘Space (disable Spotlight's shortcut in System Settings)
+- Main Mac only: install BetterSnapTool from the App Store, then run `./install.sh --main` (assigns apps to desktops 1–6 and opens them at login)
+- Raycast on ⌘Space (Spotlight's shortcut is already disabled)
 
 Re-running is safe; replaced files go to `~/.dotfiles-backup/`.
 

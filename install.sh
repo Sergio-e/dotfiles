@@ -7,6 +7,7 @@
 #   ./install.sh            # link dotfiles, then print what else to do
 #   ./install.sh --brew     # macOS: also run `brew bundle install`
 #   ./install.sh --all      # --brew plus tpm, vim-plug, and the login shell
+#   ./install.sh --main     # macOS: main Mac desktop assignments and login apps
 #
 set -euo pipefail
 
@@ -15,12 +16,14 @@ BACKUP="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
 OS="$(uname -s)"
 DO_BREW=0
 DO_EXTRAS=0
+DO_MAIN=0
 
 for arg in "$@"; do
   case "$arg" in
     --brew) DO_BREW=1 ;;
     --all)  DO_BREW=1; DO_EXTRAS=1 ;;
-    -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --main) DO_MAIN=1 ;;
+    -h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $arg (try --help)" >&2; exit 1 ;;
   esac
 done
@@ -80,6 +83,26 @@ hook() {
     mkdir -p "$(dirname "$file")"
     printf '\n# dotfiles\n%s\n' "$line" >> "$file"
     info "hook  ${file/#"$HOME"/\~}"
+  fi
+}
+
+# add_login_item <app name>: open /Applications/<app>.app at login (macOS).
+login_items=""
+login_items_loaded=0
+add_login_item() {
+  local app="$1"
+  if [ "$login_items_loaded" -eq 0 ]; then
+    login_items="$(osascript -e 'tell application "System Events" to get the name of every login item' 2> /dev/null || true)"
+    login_items_loaded=1
+  fi
+  if [ ! -d "/Applications/$app.app" ]; then
+    info "SKIP  $app at login (not installed)"
+  elif [[ ", $login_items, " == *", $app, "* ]]; then
+    info "ok    $app at login"
+  else
+    osascript -e "tell application \"System Events\" to make login item at end with properties {path:\"/Applications/$app.app\", hidden:false}" > /dev/null
+    login_items="${login_items:+$login_items, }$app"
+    info "set   $app at login"
   fi
 }
 
@@ -163,8 +186,9 @@ if [ "$OS" = Darwin ]; then
 
   step "Keyboard and desktops"
   # F1-F4, F9 and F10 switch to desktops 1-6 (make seven in Mission Control),
-  # F12 opens Mission Control and F7 the app's windows. Off: Ctrl-Space for
-  # input sources and Ctrl-Left/Right between desktops.
+  # F12 opens Mission Control and F7 the app's windows. Off: Spotlight (leaves
+  # Cmd-Space for Raycast), Ctrl-Space for input sources and Ctrl-Left/Right
+  # between desktops.
   # Columns: shortcut id, character, key code, modifiers, enabled.
   before="$(defaults export com.apple.symbolichotkeys - 2> /dev/null || true)"
   while read -r id char key mods on _; do
@@ -181,6 +205,7 @@ if [ "$OS" = Darwin ]; then
 34  65535 111 8519680 true    Mission Control, slow: Shift-F12
 33  65535 98  8388608 true    Application windows: F7
 35  65535 98  8519680 true    Application windows, slow: Shift-F7
+64  65535 49  1048576 false   Show Spotlight search: Cmd-Space
 60  32    49  262144  false   Previous input source: Ctrl-Space
 61  32    49  786432  false   Next input source: Ctrl-Option-Space
 79  65535 123 8650752 false   Move left a space: Ctrl-Left
@@ -199,6 +224,42 @@ KEYS
     /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
   fi
   info "$keys   keyboard shortcuts"
+
+  # Caps Lock as Control on every keyboard, persisted across logins.
+  caps_label="com.local.capslock-control"
+  caps_plist="$HOME/Library/LaunchAgents/$caps_label.plist"
+  caps_content="$(cat <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.local.capslock-control</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/hidutil</string>
+    <string>property</string>
+    <string>--set</string>
+    <string>{"UserKeyMapping":[{"HIDKeyboardModifierMappingSrc":0x700000039,"HIDKeyboardModifierMappingDst":0x7000000E0}]}</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+</dict>
+</plist>
+PLIST
+)"
+  caps=ok
+  if [ ! -f "$caps_plist" ] || [ "$(cat "$caps_plist")" != "$caps_content" ]; then
+    mkdir -p "$(dirname "$caps_plist")"
+    printf '%s\n' "$caps_content" > "$caps_plist"
+    launchctl bootout "gui/$(id -u)/$caps_label" 2> /dev/null || true
+    launchctl bootstrap "gui/$(id -u)" "$caps_plist"
+    caps=set
+  elif ! launchctl print "gui/$(id -u)/$caps_label" > /dev/null 2>&1; then
+    launchctl bootstrap "gui/$(id -u)" "$caps_plist"
+    caps=set
+  fi
+  info "$caps   Caps Lock as Control"
 
   # Dock hidden; desktops keep their order, so each F-key stays on its desktop.
   dock=ok
@@ -231,17 +292,7 @@ KEYS
   info "$desk   Desktop"
 
   # Menu bar apps that open at login.
-  login_items="$(osascript -e 'tell application "System Events" to get the name of every login item' 2> /dev/null || true)"
-  for app in CodexBar; do
-    if [ ! -d "/Applications/$app.app" ]; then
-      info "SKIP  $app at login (not installed)"
-    elif [[ ", $login_items, " == *", $app, "* ]]; then
-      info "ok    $app at login"
-    else
-      osascript -e "tell application \"System Events\" to make login item at end with properties {path:\"/Applications/$app.app\", hidden:false}" > /dev/null
-      info "set   $app at login"
-    fi
-  done
+  add_login_item "CodexBar"
 fi
 
 step "Git identity"
@@ -267,6 +318,53 @@ elif [ "$DO_BREW" -eq 1 ]; then
   else
     brew bundle install --file="$DOTFILES/Brewfile"
   fi
+fi
+
+if [ "$DO_MAIN" -eq 1 ] && [ "$OS" != Darwin ]; then
+  info "--main is macOS only; skipping."
+elif [ "$DO_MAIN" -eq 1 ]; then
+  step "Main Mac"
+  # Assign apps to Desktops 1-6 by looking up this Mac's Space UUIDs dynamically.
+  # Bundle IDs in com.apple.spaces app-bindings must be lowercase.
+  if [ ! -x /usr/bin/jq ]; then
+    info "SKIP  desktop app assignments (/usr/bin/jq not found)"
+  else
+    spaces_json="$(defaults export com.apple.spaces - 2> /dev/null | plutil -convert json -o - - 2> /dev/null || echo '{}')"
+    spaces=()
+    while IFS= read -r uuid; do
+      [ -n "$uuid" ] && spaces+=("$uuid")
+    done < <(printf '%s\n' "$spaces_json" | /usr/bin/jq -r '([(.SpacesDisplayConfiguration."Management Data".Monitors // [])[] | select(."Display Identifier" == "Main" and (.Spaces | type == "array"))] + [(.SpacesDisplayConfiguration."Management Data".Monitors // [])[] | select(.Spaces | type == "array")])[0].Spaces // [] | map(select(.type == 0) | .uuid) | .[]')
+
+    if [ "${#spaces[@]}" -lt 6 ]; then
+      info "SKIP  desktop app assignments (found ${#spaces[@]} desktops, need at least 6 in Mission Control)"
+    else
+      assigned=ok
+      while IFS='|' read -r desk bundle _; do
+        target="${spaces[$((desk - 1))]}"
+        current="$(printf '%s\n' "$spaces_json" | /usr/bin/jq -r --arg id "$bundle" '."app-bindings"[$id] // ""')"
+        if [ "$current" != "$target" ]; then
+          defaults write com.apple.spaces app-bindings -dict-add "$bundle" "$target"
+          assigned=set
+        fi
+      done <<'MAIN_APPS'
+1|com.microsoft.word|Microsoft Word
+2|com.tinyspeck.slackmacgap|Slack
+3|org.mozilla.firefox|Firefox
+3|com.google.chrome|Google Chrome
+4|com.superlogical.rex|Rex
+5|md.obsidian|Obsidian
+6|com.anthropic.claudefordesktop|Claude
+MAIN_APPS
+      [ "$assigned" = ok ] || killall Dock
+      info "$assigned   desktop app assignments"
+    fi
+  fi
+
+  # BetterSnapTool is a Mac App Store app used only on the main Mac.
+  add_login_item "BetterSnapTool"
+  for app in "Microsoft Word" "Slack" "Firefox" "Google Chrome" "Rex" "Obsidian" "Claude"; do
+    add_login_item "$app"
+  done
 fi
 
 if [ "$DO_EXTRAS" -eq 1 ]; then
