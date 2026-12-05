@@ -391,16 +391,26 @@ if [ "$DO_EXTRAS" -eq 1 ] && [ "$OS" = Darwin ]; then
   step "Login shell"
   BREW_BASH=""
   command -v brew > /dev/null 2>&1 && BREW_BASH="$(brew --prefix)/bin/bash"
+  current_shell="$(dscl . -read "/Users/$(id -un)" UserShell 2> /dev/null | sed 's/^UserShell: //' || true)"
+  current_shell="${current_shell:-$SHELL}"
   if [ ! -x "$BREW_BASH" ]; then
     info "Homebrew bash not found; skipping."
-  elif [ "$SHELL" = "$BREW_BASH" ]; then
+  elif [ "$current_shell" = "$BREW_BASH" ]; then
     info "ok    already $BREW_BASH"
-  else
-    # Both steps need a password, so ask rather than surprise the user.
-    info "Login shell is $SHELL, not $BREW_BASH."
-    info "To switch (needs sudo):"
+  elif [ ! -t 0 ]; then
+    info "SKIP  login shell is $current_shell (non-interactive; run manually with sudo):"
     info "  echo '$BREW_BASH' | sudo tee -a /etc/shells"
     info "  chsh -s '$BREW_BASH'"
+  else
+    info "Switching login shell from $current_shell to $BREW_BASH (needs sudo)..."
+    if ! grep -qxF "$BREW_BASH" /etc/shells; then
+      printf '%s\n' "$BREW_BASH" | sudo tee -a /etc/shells > /dev/null
+    fi
+    sudo chsh -s "$BREW_BASH" "$(id -un)"
+    # Update the current GUI login session so apps opened right after (Rex,
+    # Ghostty) inherit Homebrew bash without waiting for a full log out.
+    launchctl setenv SHELL "$BREW_BASH" 2> /dev/null || true
+    info "set   login shell to $BREW_BASH (open a new terminal to use it)"
   fi
 fi
 

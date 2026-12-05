@@ -14,8 +14,8 @@ cd ~/code/dotfiles
 mise install
 ```
 
-If the script prints login shell instructions, follow them. Open a new terminal and install the
-plugins: `C-s I` in tmux, `:PlugInstall` in Vim. Then:
+`./install.sh --all` prompts once for your password to switch the login shell to Homebrew Bash.
+Open a new terminal and install the plugins: `C-s I` in tmux, `:PlugInstall` in Vim. Then:
 
 - Git name and email in `~/.gitconfig_local`
 - `firecrawl init`: signs in to Firecrawl and adds its skills to the agents
