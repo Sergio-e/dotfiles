@@ -111,6 +111,7 @@ link aliases                  "$HOME/.aliases"
 link gitconfig                "$HOME/.gitconfig"
 link gitignore                "$HOME/.gitignore"
 link vim/vimrc                "$HOME/.vimrc"
+link config/atuin/config.toml "$HOME/.config/atuin/config.toml"
 link config/herdr/config.toml "$HOME/.config/herdr/config.toml"
 link config/herdr/navigate.sh "$HOME/.config/herdr/navigate.sh"
 link config/starship.toml    "$HOME/.config/starship.toml"
@@ -424,7 +425,7 @@ NEXT
     ;;
   Linux) cat <<'NEXT' ;;
   Not handled here, by design. Omarchy does not ship these:
-    - omarchy-pkg-add vim git-delta   (vimrc, gitconfig pager)
+    - omarchy-pkg-add vim git-delta atuin   (vimrc, gitconfig pager, shell history)
     - herdr   (config/herdr is linked; install from https://herdr.dev)
 NEXT
 esac

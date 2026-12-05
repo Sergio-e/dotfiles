@@ -12,6 +12,7 @@ brew "bash"                     # login shell; macOS still ships bash 3.2
 brew "bash-completion@2"
 brew "starship"                 # prompt; config/starship.toml
 brew "zoxide"
+brew "atuin"                    # shell history; config/atuin/config.toml
 brew "shellcheck"               # shell script linter; lefthook.yml
 
 # Search, files and text

@@ -19,6 +19,7 @@ export EDITOR="vim";
 export LANG="${LANG:-en_US.UTF-8}"
 
 export MANPAGER="sh -c 'col -bx | bat -l man -p'"
+export ATUIN_CONFIG_DIR="$HOME/.config/atuin"
 
 # Set PATH, MANPATH, etc., for Homebrew. Homebrew's own settings live in
 # ~/.homebrew/brew.env (homebrew/brew.env), which every brew command reads.
@@ -84,5 +85,9 @@ if declare -F __git_complete > /dev/null; then
 	__git_complete g __git_main;
 fi;
 
-# Prompt (config/starship.toml). Keep last: it wraps PROMPT_COMMAND.
+# Prompt (config/starship.toml). Initialize before atuin so both hook PROMPT_COMMAND cleanly.
 command -v starship > /dev/null && eval "$(starship init bash)"
+
+# Shell history (config/atuin/config.toml). Runs after fzf (takes Ctrl-R and Up)
+# and after starship so bash-preexec wraps PROMPT_COMMAND without clobbering it.
+command -v atuin > /dev/null && eval "$(atuin init bash)"

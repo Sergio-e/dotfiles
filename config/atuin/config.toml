@@ -1,0 +1,33 @@
+# Atuin shell history (local-only). Linked to ~/.config/atuin/config.toml.
+# Loaded via ATUIN_CONFIG_DIR in bash_profile and bashrc.
+
+# Local-only: no sync server, no update pings (installed via brew / pacman).
+auto_sync = false
+update_check = false
+
+# Scope Ctrl-R to the current git repo when inside one, falling back to global
+# outside a repo. Press Ctrl-R again in the picker to cycle filter modes.
+workspaces = true
+
+# Keep Up scoped to the current pane/session so other panes don't pollute it.
+filter_mode_shell_up_key_binding = "session"
+
+# Insert the selected command onto the prompt for editing instead of running
+# it immediately (matches fzf Ctrl-R muscle memory).
+enter_accept = false
+
+# Skip saving commands that match common secret/token patterns.
+secrets_filter = true
+
+# Compact inline picker that fits comfortably inside split panes.
+style = "compact"
+inline_height = 20
+
+# Uses the terminal's ANSI palette (Gruvbox Dark in Ghostty and Omarchy).
+[theme]
+name = "default"
+
+[search]
+# "workspace" is automatically skipped when not inside a git repo, so Ctrl-R
+# starts in WORKSPACE inside a repo and GLOBAL outside one.
+filters = ["workspace", "global", "session", "directory"]
