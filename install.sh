@@ -6,7 +6,7 @@
 #
 #   ./install.sh            # link dotfiles, then print what else to do
 #   ./install.sh --brew     # macOS: also run `brew bundle install`
-#   ./install.sh --all      # --brew plus tpm, vim-plug, and the login shell
+#   ./install.sh --all      # --brew plus tpm, vim-plug, login shell, and hostname
 #   ./install.sh --main     # macOS: main Mac desktop assignments and login apps
 #
 set -euo pipefail
@@ -414,6 +414,71 @@ if [ "$DO_EXTRAS" -eq 1 ] && [ "$OS" = Darwin ]; then
   fi
 fi
 
+if [ "$DO_EXTRAS" -eq 1 ]; then
+  step "Hostname"
+  if [ ! -t 0 ]; then
+    info "SKIP  hostname prompt (non-interactive)"
+  elif [ "$OS" = Linux ] && ! command -v hostnamectl > /dev/null 2>&1; then
+    info "SKIP  hostnamectl not found"
+  else
+    cur_computer=""
+    cur_local=""
+    cur_host=""
+    if [ "$OS" = Darwin ]; then
+      cur_computer="$(scutil --get ComputerName 2> /dev/null || true)"
+      cur_local="$(scutil --get LocalHostName 2> /dev/null || true)"
+      cur_host="$(scutil --get HostName 2> /dev/null || true)"
+      if [ -n "$cur_host" ] && [ "$cur_host" = "$cur_local" ] && [ "$cur_host" = "$cur_computer" ]; then
+        info "Current: $cur_host"
+      else
+        info "Current: ComputerName=${cur_computer:-(unset)}, LocalHostName=${cur_local:-(unset)}, HostName=${cur_host:-(unset)}"
+      fi
+    else
+      cur_host="$(hostnamectl --static 2> /dev/null || hostname)"
+      info "Current: $cur_host"
+    fi
+
+    new_host=""
+    while true; do
+      printf '  New hostname (Enter to keep current): '
+      if ! IFS= read -r new_host; then
+        printf '\n'
+        new_host=""
+        break
+      fi
+      new_host="${new_host#"${new_host%%[![:space:]]*}"}"
+      new_host="${new_host%"${new_host##*[![:space:]]}"}"
+      [ -z "$new_host" ] && break
+      if (( ${#new_host} <= 63 )) && [[ "$new_host" =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?$ ]]; then
+        break
+      fi
+      info "Use 1-63 letters, numbers, and hyphens only (no leading/trailing hyphen)."
+    done
+
+    if [ -z "$new_host" ]; then
+      info "ok    keeping current hostname"
+    elif [ "$OS" = Darwin ]; then
+      if [ "$new_host" = "$cur_computer" ] && [ "$new_host" = "$cur_local" ] && [ "$new_host" = "$cur_host" ]; then
+        info "ok    already $new_host"
+      else
+        info "Setting ComputerName, LocalHostName and HostName to $new_host (needs sudo)..."
+        sudo scutil --set ComputerName "$new_host"
+        sudo scutil --set LocalHostName "$new_host"
+        sudo scutil --set HostName "$new_host"
+        info "set   hostname to $new_host"
+      fi
+    else
+      if [ "$new_host" = "$cur_host" ]; then
+        info "ok    already $new_host"
+      else
+        info "Setting hostname to $new_host (needs sudo)..."
+        sudo hostnamectl set-hostname "$new_host"
+        info "set   hostname to $new_host"
+      fi
+    fi
+  fi
+fi
+
 step "Done"
 [ -d "$BACKUP" ] && info "Replaced files are in ${BACKUP/#"$HOME"/\~}/"
 case "$OS" in
@@ -422,7 +487,7 @@ case "$OS" in
   Then:
     - mise install   (Ruby, Node, uv, agent-browser, Firecrawl and Heroku from config/mise/config.toml)
     - firecrawl init   (signs in to Firecrawl and adds its skills to the agents)
-    - ./install.sh --all   (if not run yet: brew bundle, tpm, vim-plug, login shell)
+    - ./install.sh --all   (if not run yet: brew bundle, tpm, vim-plug, login shell, hostname)
 NEXT
     # Apple preinstalls these on new Macs; they are the big ones.
     apps=""

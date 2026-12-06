@@ -14,7 +14,7 @@ cd ~/code/dotfiles
 mise install
 ```
 
-`./install.sh --all` prompts once for your password to switch the login shell to Homebrew Bash.
+`./install.sh --all` asks for the machine's hostname and prompts for your password to set it and switch the login shell to Homebrew Bash.
 Open a new terminal and install the plugins: `C-s I` in tmux, `:PlugInstall` in Vim. Then:
 
 - Git name and email in `~/.gitconfig_local`
