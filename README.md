@@ -25,8 +25,7 @@ Then, in a new terminal:
 5. A [Secretive](https://github.com/maxgoedjen/secretive) key for GitHub
 6. [Plannotator](https://plannotator.ai) installer (`--skip-gemini --skip-opencode`), then its Claude Code plugin
 7. Seven desktops in Mission Control
-8. Raycast on ⌘Space
-9. Main Mac only: BetterSnapTool from the App Store, then `./install.sh --main`
+8. Main Mac only: BetterSnapTool from the App Store, then `./install.sh --main`
 
 Safe to re-run; backups go to `~/.dotfiles-backup/`.
 

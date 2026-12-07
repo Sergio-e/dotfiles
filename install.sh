@@ -226,6 +226,26 @@ KEYS
   fi
   info "$keys   keyboard shortcuts"
 
+  # Raycast on Cmd-Space (Spotlight's shortcut is disabled above).
+  raycast=ok
+  if [ "$(defaults read com.raycast.macos raycastGlobalHotkey 2> /dev/null)" != "Command-49" ]; then
+    raycast_running=0
+    if pgrep -xq Raycast; then
+      raycast_running=1
+      killall Raycast 2> /dev/null || true
+      for _ in 1 2 3 4 5 6 7 8 9 10; do
+        pgrep -xq Raycast || break
+        sleep 0.2
+      done
+    fi
+    defaults write com.raycast.macos raycastGlobalHotkey -string "Command-49"
+    if [ "$raycast_running" -eq 1 ]; then
+      open -ga Raycast
+    fi
+    raycast="set"
+  fi
+  info "$raycast   Raycast hotkey"
+
   # Caps Lock as Control on every keyboard, persisted across logins.
   caps_label="com.local.capslock-control"
   caps_plist="$HOME/Library/LaunchAgents/$caps_label.plist"
@@ -291,9 +311,6 @@ PLIST
     desk="set"
   fi
   info "$desk   Desktop"
-
-  # Menu bar apps that open at login.
-  add_login_item "CodexBar"
 fi
 
 step "Git identity"
@@ -319,6 +336,12 @@ elif [ "$DO_BREW" -eq 1 ]; then
   else
     brew bundle install --file="$DOTFILES/Brewfile"
   fi
+fi
+
+if [ "$OS" = Darwin ]; then
+  step "Login items"
+  add_login_item "CodexBar"
+  add_login_item "Raycast"
 fi
 
 if [ "$DO_MAIN" -eq 1 ] && [ "$OS" != Darwin ]; then
