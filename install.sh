@@ -487,6 +487,7 @@ case "$OS" in
   Then:
     - mise install   (Ruby, Node, uv, agent-browser, Firecrawl and Heroku from config/mise/config.toml)
     - firecrawl init   (signs in to Firecrawl and adds its skills to the agents)
+    - plannotator   (installer with --skip-gemini --skip-opencode, then add its Claude Code plugin)
     - ./install.sh --all   (if not run yet: brew bundle, tpm, vim-plug, login shell, hostname)
 NEXT
     # Apple preinstalls these on new Macs; they are the big ones.
