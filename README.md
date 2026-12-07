@@ -14,18 +14,21 @@ cd ~/code/dotfiles
 mise install
 ```
 
-`./install.sh --all` asks for the machine's hostname and prompts for your password to set it and switch the login shell to Homebrew Bash.
-Open a new terminal and install the plugins: `C-s I` in tmux, `:PlugInstall` in Vim. Then:
+`--all` asks for a hostname and your password.
 
-- Git name and email in `~/.gitconfig_local`
-- `firecrawl init`: signs in to Firecrawl and adds its skills to the agents
-- A [Secretive](https://github.com/maxgoedjen/secretive) key for GitHub
-- [Plannotator](https://plannotator.ai): run the installer (`--skip-gemini --skip-opencode`), then add its Claude Code plugin
-- Seven desktops in Mission Control; F1–F4, F9 and F10 jump to the first six
-- Main Mac only: install BetterSnapTool from the App Store, then run `./install.sh --main` (assigns apps to desktops 1–6 and opens them at login)
-- Raycast on ⌘Space (Spotlight's shortcut is already disabled)
+Then, in a new terminal:
 
-Re-running is safe; replaced files go to `~/.dotfiles-backup/`.
+1. Plugins: `C-s I` in tmux, `:PlugInstall` in Vim
+2. Git name and email in `~/.gitconfig_local`
+3. `claude setup-token`, then `security add-generic-password -U -s nono -a claude_oauth -w`
+4. `firecrawl init`
+5. A [Secretive](https://github.com/maxgoedjen/secretive) key for GitHub
+6. [Plannotator](https://plannotator.ai) installer (`--skip-gemini --skip-opencode`), then its Claude Code plugin
+7. Seven desktops in Mission Control
+8. Raycast on ⌘Space
+9. Main Mac only: BetterSnapTool from the App Store, then `./install.sh --main`
+
+Safe to re-run; backups go to `~/.dotfiles-backup/`.
 
 ## Omarchy
 
@@ -48,7 +51,7 @@ Plus [herdr](https://herdr.dev).
 - **Databases:** [PostgreSQL 19](https://www.postgresql.org), [pgvector](https://github.com/pgvector/pgvector), [Redis](https://redis.io)
 - **Documents and media:** [Poppler](https://poppler.freedesktop.org), [Pandoc](https://pandoc.org), [resvg](https://github.com/linebender/resvg), [FFmpeg](https://ffmpeg.org)
 - **System:** [btop](https://github.com/aristocratos/btop), [Secretive](https://github.com/maxgoedjen/secretive)
-- **Agents:** [Claude Code](https://claude.com/product/claude-code), [Codex](https://github.com/openai/codex), [Antigravity CLI](https://antigravity.google/product/antigravity-cli), [OpenCode](https://opencode.ai), [Claude](https://claude.com/download), [ChatGPT](https://chatgpt.com), [CodexBar](https://codexbar.app), [agent-browser](https://agent-browser.dev), [Firecrawl](https://www.firecrawl.dev), [Plannotator](https://plannotator.ai)
+- **Agents:** [nono](https://nono.sh), [Claude Code](https://claude.com/product/claude-code), [Codex](https://github.com/openai/codex), [Antigravity CLI](https://antigravity.google/product/antigravity-cli), [OpenCode](https://opencode.ai), [Claude](https://claude.com/download), [ChatGPT](https://chatgpt.com), [CodexBar](https://codexbar.app), [agent-browser](https://agent-browser.dev), [Firecrawl](https://www.firecrawl.dev), [Plannotator](https://plannotator.ai)
 - **Browsers:** [Firefox](https://www.mozilla.org/firefox/), [Chrome](https://www.google.com/chrome/), [Brave](https://brave.com)
 - **Apps:** [Loom](https://www.loom.com), [Word](https://www.microsoft.com/en-US/microsoft-365/word), [Drata Agent](https://drata.com), [Windows App](https://aka.ms/WindowsApp), [Obsidian](https://obsidian.md), [Proton VPN](https://protonvpn.com), [Raycast](https://www.raycast.com), [Slack](https://slack.com), [Tailscale](https://tailscale.com), [Tuple](https://tuple.app)
 
