@@ -62,4 +62,4 @@
 # Last, so a machine's own settings win over everything above.
 [include]
   path = ~/.gitconfig_local
-  path = ~/.gitconfig_macos   # macOS only; missing elsewhere
+  path = ~/.gitconfig_betterleaks   # linked by install.sh once betterleaks is installed

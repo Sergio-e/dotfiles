@@ -12,6 +12,7 @@ git clone https://github.com/Sergio-e/dotfiles.git ~/code/dotfiles
 cd ~/code/dotfiles
 ./install.sh --all
 mise install
+./install.sh
 ```
 
 `--all` asks for a hostname and your password.
@@ -20,12 +21,11 @@ Then, in a new terminal:
 
 1. Plugins: `C-s I` in tmux, `:PlugInstall` in Vim
 2. Git name and email in `~/.gitconfig_local`
-3. `claude setup-token`, then `security add-generic-password -U -s nono -a claude_oauth -w`
-4. `firecrawl init`
-5. A [Secretive](https://github.com/maxgoedjen/secretive) key for GitHub
-6. [Plannotator](https://plannotator.ai) installer (`--skip-gemini --skip-opencode`), then its Claude Code plugin
-7. Seven desktops in Mission Control
-8. Main Mac only: BetterSnapTool from the App Store, then `./install.sh --main`
+3. `firecrawl init`
+4. A [Secretive](https://github.com/maxgoedjen/secretive) key for GitHub
+5. [Plannotator](https://plannotator.ai) installer (`--skip-gemini --skip-opencode`), then its Claude Code plugin
+6. Seven desktops in Mission Control
+7. Main Mac only: BetterSnapTool from the App Store, then `./install.sh --main`
 
 Safe to re-run; backups go to `~/.dotfiles-backup/`.
 
@@ -35,30 +35,52 @@ Same clone, then:
 
 ```sh
 ./install.sh --all
-omarchy-pkg-add vim git-delta
+mise install
+./install.sh
 ```
 
-Plus [herdr](https://herdr.dev).
+`--all` installs the packages in [`omarchy/packages`](omarchy/packages) and asks for a hostname and your password.
+
+Then, in a new terminal:
+
+1. Plugins: `C-s I` in tmux, `:PlugInstall` in Vim
+2. Git name and email in `~/.gitconfig_local`
+3. [Rex](https://www.superlogical.com/rex) server: `curl -fsSL https://pkgs.superlogical.com/rex/install.sh | sh`, then `rex server install`
+4. `firecrawl init`
+5. [Plannotator](https://plannotator.ai) installer (`--skip-gemini --skip-opencode`), then its Claude Code plugin
+6. `hyprctl reload && hyprctl configerrors`
 
 ## Tools
 
-- **Shell:** [Bash](https://www.gnu.org/software/bash/), [bash-completion](https://github.com/scop/bash-completion), [Starship](https://starship.rs), [zoxide](https://github.com/ajeetdsouza/zoxide), [ShellCheck](https://www.shellcheck.net)
+- **Shell:** [Bash](https://www.gnu.org/software/bash/), [bash-completion](https://github.com/scop/bash-completion), [Starship](https://starship.rs), [zoxide](https://github.com/ajeetdsouza/zoxide), [Atuin](https://atuin.sh), [ShellCheck](https://www.shellcheck.net)
 - **Search and files:** [ripgrep](https://github.com/BurntSushi/ripgrep), [fd](https://github.com/sharkdp/fd), [fzf](https://github.com/junegunn/fzf), [eza](https://github.com/eza-community/eza), [bat](https://github.com/sharkdp/bat), [glow](https://github.com/charmbracelet/glow), [jq](https://jqlang.github.io/jq/), [yq](https://mikefarah.gitbook.io/yq/), [ast-grep](https://ast-grep.github.io)
-- **Terminal:** [Vim](https://github.com/vim/vim), [tmux](https://github.com/tmux/tmux), [herdr](https://herdr.dev), [Ghostty](https://ghostty.org), [Fira Code Nerd Font](https://github.com/ryanoasis/nerd-fonts)
+- **Terminal:** [Vim](https://github.com/vim/vim), [Rex](https://www.superlogical.com/rex), [herdr](https://herdr.dev), [Ghostty](https://ghostty.org), [tmux](https://github.com/tmux/tmux) (deprecated in favor of Rex), [Fira Code Nerd Font](https://github.com/ryanoasis/nerd-fonts)
 - **Git:** [git](https://git-scm.com), [Delta](https://github.com/dandavison/delta), [lazygit](https://github.com/jesseduffield/lazygit), [GitHub CLI](https://cli.github.com), [Worktrunk](https://worktrunk.dev), [Hunk](https://hunk.dev), [Betterleaks](https://betterleaks.com), [Lefthook](https://github.com/evilmartians/lefthook)
 - **Runtimes and services:** [mise](https://mise.jdx.dev), [Overmind](https://github.com/DarthSim/overmind), [Docker Desktop](https://www.docker.com/products/docker-desktop), [lazydocker](https://github.com/jesseduffield/lazydocker), [mkcert](https://github.com/FiloSottile/mkcert), [Heroku CLI](https://devcenter.heroku.com/articles/heroku-cli)
 - **Databases:** [PostgreSQL 19](https://www.postgresql.org), [pgvector](https://github.com/pgvector/pgvector), [Redis](https://redis.io)
 - **Documents and media:** [Poppler](https://poppler.freedesktop.org), [Pandoc](https://pandoc.org), [resvg](https://github.com/linebender/resvg), [FFmpeg](https://ffmpeg.org)
 - **System:** [btop](https://github.com/aristocratos/btop), [Secretive](https://github.com/maxgoedjen/secretive)
-- **Agents:** [nono](https://nono.sh), [Claude Code](https://claude.com/product/claude-code), [Codex](https://github.com/openai/codex), [Antigravity CLI](https://antigravity.google/product/antigravity-cli), [OpenCode](https://opencode.ai), [Claude](https://claude.com/download), [ChatGPT](https://chatgpt.com), [CodexBar](https://codexbar.app), [agent-browser](https://agent-browser.dev), [Firecrawl](https://www.firecrawl.dev), [Plannotator](https://plannotator.ai)
+- **Agents:** [Claude Code](https://claude.com/product/claude-code), [Codex](https://github.com/openai/codex), [Antigravity CLI](https://antigravity.google/product/antigravity-cli), [OpenCode](https://opencode.ai), [Claude](https://claude.com/download), [ChatGPT](https://chatgpt.com), [CodexBar](https://codexbar.app), [agent-browser](https://agent-browser.dev), [Firecrawl](https://www.firecrawl.dev), [Plannotator](https://plannotator.ai)
 - **Browsers:** [Firefox](https://www.mozilla.org/firefox/), [Chrome](https://www.google.com/chrome/), [Brave](https://brave.com)
-- **Apps:** [Loom](https://www.loom.com), [Word](https://www.microsoft.com/en-US/microsoft-365/word), [Drata Agent](https://drata.com), [Windows App](https://aka.ms/WindowsApp), [Obsidian](https://obsidian.md), [Proton VPN](https://protonvpn.com), [Raycast](https://www.raycast.com), [Slack](https://slack.com), [Tailscale](https://tailscale.com), [Tuple](https://tuple.app)
+- **Apps:** [Hex](https://anoma.ly/hex/), [Loom](https://www.loom.com), [Word](https://www.microsoft.com/en-US/microsoft-365/word), [Drata Agent](https://drata.com), [Windows App](https://aka.ms/WindowsApp), [Obsidian](https://obsidian.md), [Proton VPN](https://protonvpn.com), [Raycast](https://www.raycast.com), [Slack](https://slack.com), [Tailscale](https://tailscale.com), [Tuple](https://tuple.app)
 
 ## Updating
 
+macOS:
+
 ```sh
-cd ~/code/dotfiles && git pull && ./install.sh --brew
+cd ~/code/dotfiles && git pull && ./install.sh --packages
 brew bundle upgrade --file=Brewfile
 brew bundle cleanup --file=Brewfile   # --force removes
+mise upgrade
+plannotator update
+```
+
+Omarchy:
+
+```sh
+omarchy-update
+cd ~/code/dotfiles && git pull && ./install.sh --packages
+mise upgrade
 plannotator update
 ```

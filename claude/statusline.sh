@@ -3,7 +3,11 @@
 # Claude Code status line: model, folder, context used, and the 5-hour and
 # 7-day quota used (shown once the first response arrives; absent on API keys).
 
-/usr/bin/jq -r '
+jq_bin="$(command -v jq 2> /dev/null || true)"
+[ -z "$jq_bin" ] && [ -x /opt/homebrew/bin/jq ] && jq_bin=/opt/homebrew/bin/jq
+[ -n "$jq_bin" ] || exit 0
+
+"$jq_bin" -r '
   def pct(x): if x == null then empty else "\(x | floor)%" end;
   [ .model.display_name,
     (.workspace.current_dir // .cwd // empty | if . == "/" then . else split("/") | last end),

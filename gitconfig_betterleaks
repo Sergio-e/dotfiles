@@ -1,6 +1,7 @@
-# macOS only: install.sh links this to ~/.gitconfig_macos, which gitconfig
-# includes. Omarchy has no such file, and git skips a missing include.
-
+# Included from gitconfig when present; install.sh links this to
+# ~/.gitconfig_betterleaks only once betterleaks is installed, so a link-only
+# install or `git pull` never blocks commits before the binary exists.
+#
 # Scan staged changes for secrets before every commit, in every repo. Git runs
 # config hooks alongside a repo's own hook, Lefthook's included; check with
 # `git hook list --show-scope pre-commit`. CI scans the final changes too,
@@ -10,4 +11,4 @@
 #   git diff --cached --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ | betterleaks stdin --git-diff --redact --verbose
 [hook "betterleaks"]
   event = pre-commit
-  command = /opt/homebrew/bin/betterleaks git --pre-commit --redact --staged --no-banner --log-level warn --verbose
+  command = PATH="/opt/homebrew/bin:$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH" betterleaks git --pre-commit --redact --staged --no-banner --log-level warn --verbose
