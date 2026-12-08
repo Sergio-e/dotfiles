@@ -246,8 +246,16 @@ endif
 
 " Visual mode ---{{{
 vnoremap <Leader>" <esc>`<i"<esc>`>a"<esc>
-" Copy to clipboard (pbcopy on macOS, wl-copy on Omarchy)
-execute 'vnoremap <Leader>z :w !' . (executable('pbcopy') ? 'pbcopy' : 'wl-copy') . '<CR>'
+" Copy to clipboard (pbcopy on macOS, wl-copy on Omarchy, xclip/xsel on X11)
+if executable('pbcopy')
+  vnoremap <Leader>z :w !pbcopy<CR>
+elseif executable('wl-copy')
+  vnoremap <Leader>z :w !wl-copy<CR>
+elseif executable('xclip')
+  vnoremap <Leader>z :w !xclip -selection clipboard<CR>
+elseif executable('xsel')
+  vnoremap <Leader>z :w !xsel --clipboard --input<CR>
+endif
 
 " Alignments
 vnoremap <Leader>= :Tab /=<CR>

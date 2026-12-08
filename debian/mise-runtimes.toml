@@ -1,0 +1,8 @@
+# Optional Debian VM runtimes bundle, linked to ~/.config/mise/conf.d/runtimes.toml
+# when selected during ./install.sh --packages. Matches config/mise/config.toml
+# without browser/SaaS CLIs (agent-browser, firecrawl-cli, heroku).
+
+[tools]
+ruby = "4.0.10"
+node = "26"   # the current LTS line
+uv = "latest"

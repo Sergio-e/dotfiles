@@ -1,0 +1,13 @@
+# Debian core OS packages. Curated by hand; installed with ./install.sh --packages
+# (or --all). Modern CLI tools live in debian/mise.toml instead, so versions stay
+# consistent across Debian releases without third-party APT repos or batcat/fdfind
+# renames.
+
+git
+vim
+curl
+ca-certificates
+jq
+bash-completion
+unzip
+xz-utils

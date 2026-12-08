@@ -1,7 +1,8 @@
-# Omarchy: sourced from the end of ~/.bashrc for interactive shells (after
-# Omarchy's own defaults, so anything set here wins), and from ~/.bash_profile
-# for non-interactive login shells (`bash -lc`, scripts, agents) where
-# Omarchy's ~/.bashrc returns on line 1. macOS uses bash_profile.
+# Linux (Omarchy and Debian): sourced from the end of ~/.bashrc for interactive
+# shells (after the distro's own defaults, so anything set here wins), and from
+# ~/.bash_profile (Omarchy) or ~/.profile (Debian) for non-interactive login
+# shells (`bash -lc`, scripts, agents) where ~/.bashrc returns early. macOS uses
+# bash_profile.
 
 if [[ "${BASH_SOURCE[0]}" == */* ]]; then
   _dotfiles_bin="${BASH_SOURCE[0]%/*}/bin"
@@ -17,11 +18,10 @@ export EDITOR="vim"
 export VISUAL="vim"
 export SUDO_EDITOR="vim"
 
-command -v bat > /dev/null && export MANPAGER="sh -c 'col -bx | bat -l man -p'"
 export ATUIN_CONFIG_DIR="$HOME/.config/atuin"
 
 # Runtimes for non-interactive login shells (`bash -lc`, scripts, agents).
-# Interactive shells already have Omarchy's full `mise activate bash`.
+# Interactive shells activate mise fully below (unless Omarchy already did).
 [[ $- == *i* ]] || { command -v mise > /dev/null && eval "$(mise activate bash --shims)"; }
 
 # ~/.extra is for settings that should not be committed, such as account
@@ -33,7 +33,7 @@ done
 unset file
 
 # Interactive shells only from here on.
-[[ $- == *i* ]] || return
+[[ $- == *i* ]] || return 0
 
 # Case-insensitive globbing (used in pathname expansion)
 shopt -s nocaseglob
@@ -62,8 +62,19 @@ elif [[ "${PROMPT_COMMAND:-}" != *"history -a"* ]]; then
   PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND ;} history -a; history -n"
 fi
 
-# Enable tab completion for the `g` alias. Arch lazy-loads git's completion, so
-# pull it in first when __git_complete is not defined yet.
+# Load bash-completion when the distro's ~/.bashrc didn't already.
+if ! shopt -oq posix && ! declare -F _completion_loader > /dev/null; then
+  if [ -r /usr/share/bash-completion/bash_completion ]; then
+    # shellcheck source=/dev/null
+    source /usr/share/bash-completion/bash_completion
+  elif [ -r /etc/bash_completion ]; then
+    # shellcheck source=/dev/null
+    source /etc/bash_completion
+  fi
+fi
+
+# Enable tab completion for the `g` alias. Arch and Debian lazy-load git's
+# completion, so pull it in first when __git_complete is not defined yet.
 if ! declare -F __git_complete > /dev/null; then
   if declare -F _comp_load > /dev/null; then
     _comp_load git
@@ -78,5 +89,23 @@ if declare -F __git_complete > /dev/null; then
   __git_complete g __git_main
 fi
 
-# Shell history (config/atuin/config.toml). Runs after Omarchy's fzf and starship.
+# Interactive tools: Omarchy already initializes mise, fzf, zoxide and starship
+# before sourcing this file; Debian does not. mise goes first so mise-managed
+# CLI tools on Debian (bat, fzf, zoxide, starship, atuin) are on PATH.
+if ! declare -F _mise_hook > /dev/null && command -v mise > /dev/null; then
+  eval "$(mise activate bash)"
+fi
+command -v bat > /dev/null && export MANPAGER="sh -c 'col -bx | bat -l man -p'"
+if ! declare -F __fzf_cd__ > /dev/null && command -v fzf > /dev/null; then
+  eval "$(fzf --bash)"
+fi
+if ! declare -F __zoxide_z > /dev/null && command -v zoxide > /dev/null; then
+  eval "$(zoxide init bash)"
+fi
+if ! declare -F starship_precmd > /dev/null && command -v starship > /dev/null; then
+  eval "$(starship init bash)"
+fi
+
+# Shell history (config/atuin/config.toml). Runs after fzf (takes Ctrl-R and Up)
+# and after starship so bash-preexec wraps PROMPT_COMMAND without clobbering it.
 command -v atuin > /dev/null && eval "$(atuin init bash)"
