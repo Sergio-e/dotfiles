@@ -1,0 +1,9 @@
+# Optional Debian VM extra CLI bundle, linked to ~/.config/mise/conf.d/extras.toml
+# when selected during ./install.sh --packages.
+
+[tools]
+yq = "latest"
+glow = "latest"
+ast-grep = "latest"
+lefthook = "latest"
+worktrunk = "latest"

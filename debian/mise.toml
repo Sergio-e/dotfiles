@@ -1,0 +1,22 @@
+# mise: core CLI tools for Debian VMs (linked to ~/.config/mise/config.toml on
+# Debian). Optional bundles layer on top via ~/.config/mise/conf.d/*.toml.
+# A checkout's own mise.toml, .ruby-version, .nvmrc, .node-version or
+# rust-toolchain.toml still wins over these.
+
+[tools]
+starship = "latest"
+zoxide = "latest"
+atuin = "latest"
+ripgrep = "latest"
+fd = "latest"
+fzf = "latest"
+eza = "latest"
+bat = "latest"
+delta = "latest"
+lazygit = "latest"
+gh = "latest"
+betterleaks = "1.10.1"           # pinned (2.x drops the hook's flags); gitconfig_betterleaks
+
+[settings]
+# Read .ruby-version, rust-toolchain.toml, and .nvmrc / .node-version
+idiomatic_version_file_enable_tools = ["ruby", "rust", "node"]

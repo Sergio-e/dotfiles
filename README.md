@@ -1,6 +1,6 @@
 # Dotfiles
 
-My macOS and [Omarchy](https://omarchy.org) setup for terminal work with coding agents.
+My macOS, [Omarchy](https://omarchy.org), and Debian VM setup for terminal work with coding agents.
 
 ## New Mac
 
@@ -50,6 +50,29 @@ Then, in a new terminal:
 5. [Plannotator](https://plannotator.ai) installer (`--skip-gemini --skip-opencode`), then its Claude Code plugin
 6. `hyprctl reload && hyprctl configerrors`
 
+## Debian VMs
+
+Same clone, then:
+
+```sh
+./install.sh --all
+```
+
+`--all` installs the core OS packages in [`debian/packages`](debian/packages), [Rex](https://www.superlogical.com/rex), and [mise](https://mise.jdx.dev), prompts for optional bundles, and runs `mise install` (installing the essential CLI tools in [`debian/mise.toml`](debian/mise.toml) plus any enabled bundles):
+
+- **Rex user service** (`rex server install`)
+- **Global runtimes & native build deps** (Ruby, Node, `uv`, and `apt` compile headers)
+- **Extra CLI tools** (`yq`, `glow`, `ast-grep`, `lefthook`, `worktrunk`, `btop`, `shellcheck`)
+- **Claude Code sandbox deps** (`bubblewrap`, `socat`)
+
+Debian VMs use Rex only (no `tmux`, `tpm`, or `herdr`) and leave coding agents to manual install when needed.
+
+Then, in a new terminal:
+
+1. Plugins: `:PlugInstall` in Vim
+2. Git name and email in `~/.gitconfig_local`
+3. Install coding agents manually on VMs that need them
+
 ## Tools
 
 - **Shell:** [Bash](https://www.gnu.org/software/bash/), [bash-completion](https://github.com/scop/bash-completion), [Starship](https://starship.rs), [zoxide](https://github.com/ajeetdsouza/zoxide), [Atuin](https://atuin.sh), [ShellCheck](https://www.shellcheck.net)
@@ -83,4 +106,12 @@ omarchy-update
 cd ~/code/dotfiles && git pull && ./install.sh --packages
 mise upgrade
 plannotator update
+```
+
+Debian:
+
+```sh
+sudo apt-get update && sudo apt-get upgrade
+cd ~/code/dotfiles && git pull && ./install.sh --packages
+mise upgrade
 ```

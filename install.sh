@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 #
-# Set up these dotfiles on macOS or Omarchy (Arch). Safe to re-run: every
-# step checks for its own result first, and anything already in the right
-# place is left alone.
+# Set up these dotfiles on macOS, Omarchy (Arch), or Debian. Safe to re-run:
+# every step checks for its own result first, and anything already in the
+# right place is left alone.
 #
 #   ./install.sh            # link dotfiles, then print what else to do
-#   ./install.sh --packages # install packages (macOS: Brewfile; Omarchy: omarchy/packages)
+#   ./install.sh --packages # install packages (macOS: Brewfile; Omarchy/Debian: packages)
 #   ./install.sh --brew     # macOS alias for --packages
-#   ./install.sh --all      # --packages plus tpm, vim-plug, login shell (macOS), and hostname
+#   ./install.sh --all      # --packages plus vim-plug, hostname, tpm (not Debian), login shell (macOS)
 #   ./install.sh --main     # macOS: main Mac desktop assignments and login apps
 #
 set -euo pipefail
@@ -15,8 +15,24 @@ set -euo pipefail
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKUP="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
 OS="$(uname -s)"
-JQ="$(command -v jq 2> /dev/null || true)"
-[ -z "$JQ" ] && [ -x /usr/bin/jq ] && JQ=/usr/bin/jq
+PLATFORM="unknown"
+case "$OS" in
+  Darwin) PLATFORM="macos" ;;
+  Linux)
+    if [ -d /usr/share/omarchy ] || command -v omarchy-pkg-add > /dev/null 2>&1 || command -v pacman > /dev/null 2>&1; then
+      PLATFORM="omarchy"
+    elif [ -f /etc/debian_version ] || command -v apt-get > /dev/null 2>&1; then
+      PLATFORM="debian"
+    fi
+    ;;
+esac
+JQ=""
+find_jq() {
+  JQ="$(command -v jq 2> /dev/null || true)"
+  [ -z "$JQ" ] && [ -x /usr/bin/jq ] && JQ=/usr/bin/jq
+  true
+}
+find_jq
 DO_PACKAGES=0
 DO_BREW_FLAG=0
 DO_EXTRAS=0
@@ -35,6 +51,80 @@ done
 
 info() { printf '  %s\n' "$*"; }
 step() { printf '\n==> %s\n' "$*"; }
+
+as_root() {
+  if [ "$(id -u)" -eq 0 ]; then
+    "$@"
+  else
+    sudo "$@"
+  fi
+}
+
+# ask_yn <prompt> <default Y|N>: interactive yes/no prompt (returns 0 for yes).
+ask_yn() {
+  local prompt="$1" default="${2:-N}" hint="[y/N]" reply=""
+  [ "$default" = Y ] && hint="[Y/n]"
+  while true; do
+    printf '  %s %s ' "$prompt" "$hint"
+    if ! IFS= read -r reply; then
+      printf '\n'
+      [ "$default" = Y ] && return 0 || return 1
+    fi
+    case "$reply" in
+      "")                [ "$default" = Y ] && return 0 || return 1 ;;
+      [Yy]|[Yy][Ee][Ss]) return 0 ;;
+      [Nn]|[Nn][Oo])     return 1 ;;
+      *)                 info "Please answer y or n." ;;
+    esac
+  done
+}
+
+APT_UPDATED=0
+apt_installed() {
+  [ "$(dpkg-query -W -f='${Status}' "$1" 2> /dev/null || true)" = "install ok installed" ]
+}
+
+apt_all_installed() {
+  local pkg
+  for pkg in "$@"; do
+    apt_installed "$pkg" || return 1
+  done
+}
+
+apt_install_missing() {
+  local pkg missing=()
+  for pkg in "$@"; do
+    apt_installed "$pkg" || missing+=("$pkg")
+  done
+  if [ "${#missing[@]}" -eq 0 ]; then
+    return 0
+  fi
+  if [ "$APT_UPDATED" -eq 0 ]; then
+    as_root apt-get update
+    APT_UPDATED=1
+  fi
+  info "install apt: ${missing[*]}"
+  as_root apt-get install -y "${missing[@]}"
+}
+
+# Distinguish Superlogical's Rex from Debian's unrelated Perl `rex` package.
+has_rex() {
+  command -v rex > /dev/null 2>&1 && rex server --help > /dev/null 2>&1
+}
+
+rex_service_installed() {
+  systemctl --user is-enabled --quiet rex.socket 2> /dev/null
+}
+
+# git_version_at_least <major> <minor>: true if installed git is >= major.minor.
+git_version_at_least() {
+  local want_major="$1" want_minor="$2" ver major minor
+  ver="$(git --version 2> /dev/null || true)"
+  [[ "$ver" =~ ([0-9]+)\.([0-9]+) ]] || return 1
+  major="${BASH_REMATCH[1]}"
+  minor="${BASH_REMATCH[2]}"
+  (( 10#$major > want_major || (10#$major == want_major && 10#$minor >= want_minor) ))
+}
 
 # link <repo-relative source> <absolute destination>
 link() {
@@ -117,9 +207,6 @@ link gitconfig                "$HOME/.gitconfig"
 link gitignore                "$HOME/.gitignore"
 link vim/vimrc                "$HOME/.vimrc"
 link config/atuin/config.toml "$HOME/.config/atuin/config.toml"
-link config/herdr/config.toml "$HOME/.config/herdr/config.toml"
-link config/herdr/navigate.sh "$HOME/.config/herdr/navigate.sh"
-link config/mise/config.toml  "$HOME/.config/mise/config.toml"
 link config/starship.toml     "$HOME/.config/starship.toml"
 link config/bat/config        "$HOME/.config/bat/config"
 link claude/hooks/mise-env.sh "$HOME/.claude/hooks/mise-env.sh"
@@ -142,17 +229,23 @@ prune "$HOME/.config/tmuxinator/rails.yml"
 BREW_CONFIG="${XDG_CONFIG_HOME:+$XDG_CONFIG_HOME/homebrew}"
 BREW_CONFIG="${BREW_CONFIG:-$HOME/.homebrew}"
 
-case "$OS" in
-  Darwin)
-    link bash_profile         "$HOME/.bash_profile"
-    link homebrew/brew.env    "$BREW_CONFIG/brew.env"
-    link tmux.conf            "$HOME/.tmux.conf"
+case "$PLATFORM" in
+  macos)
+    link config/herdr/config.toml "$HOME/.config/herdr/config.toml"
+    link config/herdr/navigate.sh "$HOME/.config/herdr/navigate.sh"
+    link config/mise/config.toml  "$HOME/.config/mise/config.toml"
+    link bash_profile             "$HOME/.bash_profile"
+    link homebrew/brew.env        "$BREW_CONFIG/brew.env"
+    link tmux.conf                "$HOME/.tmux.conf"
     link config/ghostty/config.ghostty "$HOME/.config/ghostty/config.ghostty"
     prune "$HOME/.bash_prompt"
     prune "$HOME/.config/nvim"
     prune "$HOME/.config/alacritty/alacritty.toml"
     ;;
-  Linux)
+  omarchy)
+    link config/herdr/config.toml "$HOME/.config/herdr/config.toml"
+    link config/herdr/navigate.sh "$HOME/.config/herdr/navigate.sh"
+    link config/mise/config.toml  "$HOME/.config/mise/config.toml"
     # Omarchy owns the shell rc and the tmux config, so beyond the shared
     # links above only the desktop config is linked; ours are sourced from
     # the end of Omarchy's files.
@@ -175,60 +268,25 @@ case "$OS" in
     prune "$HOME/.config/walker"
     prune "$HOME/.config/waybar"
     ;;
-esac
-
-step "Claude Code settings"
-# Merged rather than linked: ~/.claude/settings.json also holds private,
-# machine-specific settings and hooks other tools add.
-settings="$HOME/.claude/settings.json"
-if [ -z "$JQ" ]; then
-  info "SKIP  jq not found"
-else
-  [ -s "$settings" ] || { mkdir -p "$(dirname "$settings")"; echo '{}' > "$settings"; }
-  merged="$("$JQ" --slurpfile ours "$DOTFILES/claude/settings.json" \
-    --slurpfile retired "$DOTFILES/claude/retired.json" \
-    -f "$DOTFILES/claude/merge.jq" "$settings")"
-  if [ "$merged" = "$("$JQ" . "$settings")" ]; then
-    info "ok    ~/.claude/settings.json"
-  else
-    mkdir -p "$BACKUP/.claude"
-    cp "$settings" "$BACKUP/.claude/settings.json"
-    printf '%s\n' "$merged" > "$settings"
-    info "merge ~/.claude/settings.json (previous copy in ${BACKUP/#"$HOME"/\~}/.claude/)"
-  fi
-fi
-
-step "Codex settings"
-# Merged rather than linked: config.toml also holds trusted project paths,
-# plugins, MCP servers, and machine-specific state. Respects CODEX_HOME.
-codex_config="${CODEX_HOME:-$HOME/.codex}/config.toml"
-codex_label="${codex_config/#"$HOME"/\~}"
-codex_tmp="$(mktemp)"
-if [ -f "$codex_config" ]; then
-  awk -f "$DOTFILES/codex/merge.awk" "$DOTFILES/codex/config.toml" "$codex_config" > "$codex_tmp"
-else
-  awk -f "$DOTFILES/codex/merge.awk" "$DOTFILES/codex/config.toml" /dev/null > "$codex_tmp"
-fi
-if [ -f "$codex_config" ] && cmp -s "$codex_tmp" "$codex_config"; then
-  info "ok    $codex_label"
-else
-  mkdir -p "$(dirname "$codex_config")"
-  if [ -s "$codex_config" ]; then
-    if [[ "$codex_config" == "$HOME"/* ]]; then
-      codex_rel="${codex_config#"$HOME"/}"
+  debian)
+    link debian/mise.toml     "$HOME/.config/mise/config.toml"
+    hook "$HOME/.bashrc" "[ -f \"$DOTFILES/bashrc\" ] && source \"$DOTFILES/bashrc\""
+    # Stock Debian ~/.bashrc returns early when non-interactive, so also hook
+    # the login profile for non-interactive login shells (`bash -lc`, agents).
+    # Keep the ~/.profile line POSIX-safe because /bin/sh may source it too.
+    if [ -f "$HOME/.bash_profile" ]; then
+      hook "$HOME/.bash_profile" "[[ \$- != *i* && -f \"$DOTFILES/bashrc\" ]] && source \"$DOTFILES/bashrc\""
     else
-      codex_rel="codex/config.toml"
+      hook "$HOME/.profile" "if [ -n \"\${BASH_VERSION:-}\" ]; then case \$- in *i*) ;; *) if [ -f \"$DOTFILES/bashrc\" ]; then . \"$DOTFILES/bashrc\"; fi ;; esac; fi"
     fi
-    mkdir -p "$(dirname "$BACKUP/$codex_rel")"
-    cp "$codex_config" "$BACKUP/$codex_rel"
-    cat "$codex_tmp" > "$codex_config"
-    info "merge $codex_label (previous copy in ${BACKUP/#"$HOME"/\~}/$(dirname "$codex_rel")/)"
-  else
-    cat "$codex_tmp" > "$codex_config"
-    info "set   $codex_label"
-  fi
-fi
-rm -f "$codex_tmp"
+    prune "$HOME/.tmux.conf"
+    prune "$HOME/.config/herdr/config.toml"
+    prune "$HOME/.config/herdr/navigate.sh"
+    ;;
+  *)
+    info "SKIP  unsupported platform ($OS); linked shared dotfiles only"
+    ;;
+esac
 
 if [ "$OS" = Darwin ]; then
 
@@ -375,17 +433,17 @@ LOCAL
 fi
 
 if [ "$DO_BREW_FLAG" -eq 1 ] && [ "$OS" != Darwin ]; then
-  info "--brew is macOS only; use --packages on Omarchy."
+  info "--brew is macOS only; use --packages on Linux."
 fi
 
-if [ "$DO_PACKAGES" -eq 1 ] && [ "$OS" = Darwin ]; then
+if [ "$DO_PACKAGES" -eq 1 ] && [ "$PLATFORM" = macos ]; then
   step "Homebrew packages"
   if ! command -v brew > /dev/null 2>&1; then
     info "Homebrew not installed. See https://brew.sh, then re-run."
   else
     brew bundle install --file="$DOTFILES/Brewfile"
   fi
-elif [ "$DO_PACKAGES" -eq 1 ] && [ "$OS" = Linux ]; then
+elif [ "$DO_PACKAGES" -eq 1 ] && [ "$PLATFORM" = omarchy ]; then
   step "Omarchy packages"
   if ! command -v pacman > /dev/null 2>&1; then
     info "SKIP  pacman not found"
@@ -431,12 +489,169 @@ elif [ "$DO_PACKAGES" -eq 1 ] && [ "$OS" = Linux ]; then
       fi
     fi
   fi
+elif [ "$DO_PACKAGES" -eq 1 ] && [ "$PLATFORM" = debian ]; then
+  step "Debian packages"
+  if ! command -v apt-get > /dev/null 2>&1; then
+    info "SKIP  apt-get not found"
+  else
+    core_pkgs=()
+    while read -r pkg _; do
+      [[ -z "$pkg" || "$pkg" == \#* ]] && continue
+      core_pkgs+=("$pkg")
+    done < "$DOTFILES/debian/packages"
+    if apt_all_installed "${core_pkgs[@]}"; then
+      info "ok    core apt packages"
+    else
+      apt_install_missing "${core_pkgs[@]}"
+    fi
+  fi
+
+  step "Rex"
+  if has_rex; then
+    info "ok    rex installed"
+  else
+    info "installing Rex via Superlogical's Debian installer..."
+    curl -fsSL https://pkgs.superlogical.com/rex/install.sh | sh
+  fi
+
+  step "mise"
+  if command -v mise > /dev/null 2>&1 || [ -x "$HOME/.local/bin/mise" ]; then
+    info "ok    mise installed"
+  else
+    info "installing mise..."
+    curl -fsSL https://mise.run | sh
+  fi
+  [[ ":$PATH:" == *":$HOME/.local/bin:"* ]] || export PATH="$HOME/.local/bin:$PATH"
+
+  step "Optional VM bundles"
+  # 1. Rex user service (systemd)
+  if ! has_rex; then
+    info "SKIP  Rex user service (rex not installed)"
+  elif ! command -v systemctl > /dev/null 2>&1 || ! systemctl --user show-environment > /dev/null 2>&1; then
+    info "SKIP  Rex user service (systemd user session unavailable)"
+  elif rex_service_installed; then
+    info "ok    Rex user service"
+  elif [ ! -t 0 ]; then
+    info "SKIP  Rex user service (non-interactive; run 'rex server install' manually)"
+  elif ask_yn "Install Rex systemd user service (keeps Rex running at boot)?" Y; then
+    rex server install
+  else
+    info "skip  Rex user service"
+  fi
+
+  # 2. Global runtimes (Ruby, Node, uv) + native build deps
+  runtime_deps=(build-essential libssl-dev libyaml-dev zlib1g-dev libffi-dev libreadline-dev libgmp-dev)
+  if [ "$HOME/.config/mise/conf.d/runtimes.toml" -ef "$DOTFILES/debian/mise-runtimes.toml" ]; then
+    apt_install_missing "${runtime_deps[@]}"
+    info "ok    runtimes & native build deps"
+  elif [ ! -t 0 ]; then
+    info "SKIP  runtimes & native build deps (non-interactive)"
+  elif ask_yn "Install global runtimes (Ruby, Node, uv) and native build deps?" N; then
+    apt_install_missing "${runtime_deps[@]}"
+    link debian/mise-runtimes.toml "$HOME/.config/mise/conf.d/runtimes.toml"
+  else
+    info "skip  runtimes & native build deps"
+  fi
+
+  # 3. Extra CLI tools
+  extra_apt=(btop shellcheck)
+  if [ "$HOME/.config/mise/conf.d/extras.toml" -ef "$DOTFILES/debian/mise-extras.toml" ]; then
+    apt_install_missing "${extra_apt[@]}"
+    info "ok    extra CLI tools"
+  elif [ ! -t 0 ]; then
+    info "SKIP  extra CLI tools (non-interactive)"
+  elif ask_yn "Install extra CLI tools (yq, glow, ast-grep, lefthook, worktrunk, btop, shellcheck)?" N; then
+    apt_install_missing "${extra_apt[@]}"
+    link debian/mise-extras.toml "$HOME/.config/mise/conf.d/extras.toml"
+  else
+    info "skip  extra CLI tools"
+  fi
+
+  # 4. Claude Code Linux sandbox deps
+  sandbox_apt=(bubblewrap socat)
+  if apt_all_installed "${sandbox_apt[@]}"; then
+    info "ok    Claude Code sandbox deps (bubblewrap, socat)"
+  elif [ ! -t 0 ]; then
+    info "SKIP  Claude Code sandbox deps (non-interactive)"
+  elif ask_yn "Install Claude Code Linux sandbox deps (bubblewrap, socat)?" N; then
+    apt_install_missing "${sandbox_apt[@]}"
+  else
+    info "skip  Claude Code sandbox deps"
+  fi
+
+  step "mise tools"
+  if command -v mise > /dev/null 2>&1; then
+    (cd "$HOME" && mise install)
+  else
+    info "SKIP  mise not found"
+  fi
 fi
 
+# Refresh jq lookup in case --packages just installed it (e.g. fresh Debian VM).
+find_jq
+
+step "Claude Code settings"
+# Merged rather than linked: ~/.claude/settings.json also holds private,
+# machine-specific settings and hooks other tools add.
+settings="$HOME/.claude/settings.json"
+if [ -z "$JQ" ]; then
+  info "SKIP  jq not found"
+else
+  [ -s "$settings" ] || { mkdir -p "$(dirname "$settings")"; echo '{}' > "$settings"; }
+  merged="$("$JQ" --slurpfile ours "$DOTFILES/claude/settings.json" \
+    --slurpfile retired "$DOTFILES/claude/retired.json" \
+    -f "$DOTFILES/claude/merge.jq" "$settings")"
+  if [ "$merged" = "$("$JQ" . "$settings")" ]; then
+    info "ok    ~/.claude/settings.json"
+  else
+    mkdir -p "$BACKUP/.claude"
+    cp "$settings" "$BACKUP/.claude/settings.json"
+    printf '%s\n' "$merged" > "$settings"
+    info "merge ~/.claude/settings.json (previous copy in ${BACKUP/#"$HOME"/\~}/.claude/)"
+  fi
+fi
+
+step "Codex settings"
+# Merged rather than linked: config.toml also holds trusted project paths,
+# plugins, MCP servers, and machine-specific state. Respects CODEX_HOME.
+codex_config="${CODEX_HOME:-$HOME/.codex}/config.toml"
+codex_label="${codex_config/#"$HOME"/\~}"
+codex_tmp="$(mktemp)"
+if [ -f "$codex_config" ]; then
+  awk -f "$DOTFILES/codex/merge.awk" "$DOTFILES/codex/config.toml" "$codex_config" > "$codex_tmp"
+else
+  awk -f "$DOTFILES/codex/merge.awk" "$DOTFILES/codex/config.toml" /dev/null > "$codex_tmp"
+fi
+if [ -f "$codex_config" ] && cmp -s "$codex_tmp" "$codex_config"; then
+  info "ok    $codex_label"
+else
+  mkdir -p "$(dirname "$codex_config")"
+  if [ -s "$codex_config" ]; then
+    if [[ "$codex_config" == "$HOME"/* ]]; then
+      codex_rel="${codex_config#"$HOME"/}"
+    else
+      codex_rel="codex/config.toml"
+    fi
+    mkdir -p "$(dirname "$BACKUP/$codex_rel")"
+    cp "$codex_config" "$BACKUP/$codex_rel"
+    cat "$codex_tmp" > "$codex_config"
+    info "merge $codex_label (previous copy in ${BACKUP/#"$HOME"/\~}/$(dirname "$codex_rel")/)"
+  else
+    cat "$codex_tmp" > "$codex_config"
+    info "set   $codex_label"
+  fi
+fi
+rm -f "$codex_tmp"
+
 step "Git hooks"
-# Linked only once betterleaks is installed, so a link-only install or `git pull`
-# never blocks commits on a machine that hasn't run `mise install` yet.
-if PATH="/opt/homebrew/bin:$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH" command -v betterleaks > /dev/null 2>&1; then
+# Linked only once betterleaks is installed AND Git is >= 2.54 (which introduced
+# config-based [hook "..."] entries). On older Git (e.g. Debian 13's 2.47),
+# config hooks are silently ignored, so warn instead of giving false confidence.
+if ! git_version_at_least 2 54; then
+  prune "$HOME/.gitconfig_betterleaks"
+  git_ver="$(git --version 2> /dev/null || echo 'git not found')"
+  info "WARN  ~/.gitconfig_betterleaks skipped (needs Git >= 2.54 for config hooks; found: $git_ver)"
+elif PATH="/opt/homebrew/bin:$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH" command -v betterleaks > /dev/null 2>&1; then
   link gitconfig_betterleaks "$HOME/.gitconfig_betterleaks"
 else
   prune "$HOME/.gitconfig_betterleaks"
@@ -498,12 +713,14 @@ MAIN_APPS
 fi
 
 if [ "$DO_EXTRAS" -eq 1 ]; then
-  step "tmux plugin manager"
-  if [ -d "$HOME/.tmux/plugins/tpm" ]; then
-    info "ok    ~/.tmux/plugins/tpm exists"
-  else
-    git clone --depth 1 https://github.com/tmux-plugins/tpm "$HOME/.tmux/plugins/tpm"
-    info "cloned tpm - press prefix + I inside tmux to install plugins"
+  if [ "$PLATFORM" != debian ]; then
+    step "tmux plugin manager"
+    if [ -d "$HOME/.tmux/plugins/tpm" ]; then
+      info "ok    ~/.tmux/plugins/tpm exists"
+    else
+      git clone --depth 1 https://github.com/tmux-plugins/tpm "$HOME/.tmux/plugins/tpm"
+      info "cloned tpm - press prefix + I inside tmux to install plugins"
+    fi
   fi
 
   step "vim-plug"
@@ -600,8 +817,8 @@ if [ "$DO_EXTRAS" -eq 1 ]; then
       if [ "$new_host" = "$cur_host" ]; then
         info "ok    already $new_host"
       else
-        info "Setting hostname to $new_host (needs sudo)..."
-        sudo hostnamectl set-hostname "$new_host"
+        info "Setting hostname to $new_host..."
+        as_root hostnamectl set-hostname "$new_host"
         info "set   hostname to $new_host"
       fi
     fi
@@ -610,8 +827,8 @@ fi
 
 step "Done"
 [ -d "$BACKUP" ] && info "Replaced files are in ${BACKUP/#"$HOME"/\~}/"
-case "$OS" in
-  Darwin)
+case "$PLATFORM" in
+  macos)
     cat <<'NEXT'
   Then:
     - mise install   (Ruby, Node, uv, Betterleaks, agent-browser, Firecrawl and Heroku from config/mise/config.toml)
@@ -629,7 +846,7 @@ NEXT
       printf '    - Remove preinstalled apps you do not use (needs sudo):\n        sudo rm -rf%s\n' "$apps"
     fi
     ;;
-  Linux)
+  omarchy)
     cat <<'NEXT'
   Then:
     - mise install   (Ruby, Node, uv, Betterleaks, agent-browser, Firecrawl and Heroku from config/mise/config.toml)
@@ -639,6 +856,15 @@ NEXT
     - plannotator   (installer with --skip-gemini --skip-opencode, then add its Claude Code plugin)
     - ./install.sh --all   (if not run yet: omarchy/packages, tpm, vim-plug, hostname)
     - hyprctl reload && hyprctl configerrors   (apply and validate Hyprland overrides)
+NEXT
+    ;;
+  debian)
+    cat <<'NEXT'
+  Then:
+    - Open a new shell (or `source ~/.bashrc`) to pick up mise-managed CLI tools
+    - :PlugInstall in Vim, and fill in ~/.gitconfig_local
+    - ./install.sh --all   (if not run yet: debian/packages, Rex, mise + tools, optional bundles, vim-plug, hostname)
+    - Install coding agents (Claude Code, Codex, etc.) manually on VMs that need them
 NEXT
     ;;
 esac
