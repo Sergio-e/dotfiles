@@ -5,8 +5,9 @@
 # place is left alone.
 #
 #   ./install.sh            # link dotfiles, then print what else to do
-#   ./install.sh --brew     # macOS: also run `brew bundle install`
-#   ./install.sh --all      # --brew plus tpm, vim-plug, login shell, and hostname
+#   ./install.sh --packages # install packages (macOS: Brewfile; Omarchy: omarchy/packages)
+#   ./install.sh --brew     # macOS alias for --packages
+#   ./install.sh --all      # --packages plus tpm, vim-plug, login shell (macOS), and hostname
 #   ./install.sh --main     # macOS: main Mac desktop assignments and login apps
 #
 set -euo pipefail
@@ -14,17 +15,21 @@ set -euo pipefail
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKUP="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
 OS="$(uname -s)"
-DO_BREW=0
+JQ="$(command -v jq 2> /dev/null || true)"
+[ -z "$JQ" ] && [ -x /usr/bin/jq ] && JQ=/usr/bin/jq
+DO_PACKAGES=0
+DO_BREW_FLAG=0
 DO_EXTRAS=0
 DO_MAIN=0
 
 for arg in "$@"; do
   case "$arg" in
-    --brew) DO_BREW=1 ;;
-    --all)  DO_BREW=1; DO_EXTRAS=1 ;;
-    --main) DO_MAIN=1 ;;
-    -h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *) echo "unknown option: $arg (try --help)" >&2; exit 1 ;;
+    --packages) DO_PACKAGES=1 ;;
+    --brew)     DO_BREW_FLAG=1; [ "$OS" = Darwin ] && DO_PACKAGES=1 ;;
+    --all)      DO_PACKAGES=1; DO_EXTRAS=1 ;;
+    --main)     DO_MAIN=1 ;;
+    -h|--help)  sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *)          echo "unknown option: $arg (try --help)" >&2; exit 1 ;;
   esac
 done
 
@@ -114,10 +119,22 @@ link vim/vimrc                "$HOME/.vimrc"
 link config/atuin/config.toml "$HOME/.config/atuin/config.toml"
 link config/herdr/config.toml "$HOME/.config/herdr/config.toml"
 link config/herdr/navigate.sh "$HOME/.config/herdr/navigate.sh"
-link config/starship.toml    "$HOME/.config/starship.toml"
+link config/mise/config.toml  "$HOME/.config/mise/config.toml"
+link config/starship.toml     "$HOME/.config/starship.toml"
 link config/bat/config        "$HOME/.config/bat/config"
+link claude/hooks/mise-env.sh "$HOME/.claude/hooks/mise-env.sh"
+link claude/statusline.sh     "$HOME/.claude/statusline.sh"
+# Each skill on its own, never the whole folders: other tools (such as
+# `rex skill setup`) install their own skills there.
+for skill in "$DOTFILES"/agents/skills/*/; do
+  skill="$(basename "$skill")"
+  link "agents/skills/$skill" "$HOME/.agents/skills/$skill"
+  link "agents/skills/$skill" "$HOME/.claude/skills/$skill"
+  link "agents/skills/$skill" "$HOME/.gemini/config/skills/$skill"
+done
 prune "$HOME/.fzf.bash"
 prune "$HOME/.git_template"
+prune "$HOME/.gitconfig_macos"
 prune "$HOME/.config/tmuxinator/dotfiles.yml"
 prune "$HOME/.config/tmuxinator/rails.yml"
 
@@ -128,20 +145,8 @@ BREW_CONFIG="${BREW_CONFIG:-$HOME/.homebrew}"
 case "$OS" in
   Darwin)
     link bash_profile         "$HOME/.bash_profile"
-    link gitconfig_macos      "$HOME/.gitconfig_macos"
     link homebrew/brew.env    "$BREW_CONFIG/brew.env"
-    link claude/hooks/mise-env.sh "$HOME/.claude/hooks/mise-env.sh"
-    link claude/statusline.sh "$HOME/.claude/statusline.sh"
-    # Each skill on its own, never the whole folders: other tools (such as
-    # `rex skill setup`) install their own skills there.
-    for skill in "$DOTFILES"/agents/skills/*/; do
-      skill="$(basename "$skill")"
-      link "agents/skills/$skill" "$HOME/.agents/skills/$skill"
-      link "agents/skills/$skill" "$HOME/.claude/skills/$skill"
-      link "agents/skills/$skill" "$HOME/.gemini/config/skills/$skill"
-    done
     link tmux.conf            "$HOME/.tmux.conf"
-    link config/mise/config.toml "$HOME/.config/mise/config.toml"
     link config/ghostty/config.ghostty "$HOME/.config/ghostty/config.ghostty"
     prune "$HOME/.bash_prompt"
     prune "$HOME/.config/nvim"
@@ -153,6 +158,15 @@ case "$OS" in
     # the end of Omarchy's files.
     link config/hypr          "$HOME/.config/hypr"
     hook "$HOME/.bashrc" "[ -f \"$DOTFILES/bashrc\" ] && source \"$DOTFILES/bashrc\""
+    # Omarchy's ~/.bashrc returns on line 1 when non-interactive, so also hook
+    # ~/.bash_profile for non-interactive login shells (`bash -lc`, agents).
+    if [ ! -f "$HOME/.bash_profile" ]; then
+      {
+        printf '[ -f ~/.profile ] && source ~/.profile\n'
+        printf '[[ -f ~/.bashrc ]] && source ~/.bashrc\n'
+      } > "$HOME/.bash_profile"
+    fi
+    hook "$HOME/.bash_profile" "[[ \$- != *i* && -f \"$DOTFILES/bashrc\" ]] && source \"$DOTFILES/bashrc\""
     # tmux reads ~/.tmux.conf first and ~/.config/tmux/tmux.conf (Omarchy's)
     # second, so a ~/.tmux.conf link loses every setting both files make,
     # prefix included. Sourced from the end of Omarchy's file, ours wins.
@@ -163,27 +177,60 @@ case "$OS" in
     ;;
 esac
 
-if [ "$OS" = Darwin ]; then
-  step "Claude Code settings"
-  # Merged rather than linked: ~/.claude/settings.json also holds private,
-  # machine-specific settings and hooks other tools add.
-  settings="$HOME/.claude/settings.json"
-  if [ ! -x /usr/bin/jq ]; then
-    info "SKIP  /usr/bin/jq not found"
+step "Claude Code settings"
+# Merged rather than linked: ~/.claude/settings.json also holds private,
+# machine-specific settings and hooks other tools add.
+settings="$HOME/.claude/settings.json"
+if [ -z "$JQ" ]; then
+  info "SKIP  jq not found"
+else
+  [ -s "$settings" ] || { mkdir -p "$(dirname "$settings")"; echo '{}' > "$settings"; }
+  merged="$("$JQ" --slurpfile ours "$DOTFILES/claude/settings.json" \
+    --slurpfile retired "$DOTFILES/claude/retired.json" \
+    -f "$DOTFILES/claude/merge.jq" "$settings")"
+  if [ "$merged" = "$("$JQ" . "$settings")" ]; then
+    info "ok    ~/.claude/settings.json"
   else
-    [ -s "$settings" ] || { mkdir -p "$(dirname "$settings")"; echo '{}' > "$settings"; }
-    merged="$(/usr/bin/jq --slurpfile ours "$DOTFILES/claude/settings.json" \
-      --slurpfile retired "$DOTFILES/claude/retired.json" \
-      -f "$DOTFILES/claude/merge.jq" "$settings")"
-    if [ "$merged" = "$(/usr/bin/jq . "$settings")" ]; then
-      info "ok    ~/.claude/settings.json"
-    else
-      mkdir -p "$BACKUP/.claude"
-      cp "$settings" "$BACKUP/.claude/settings.json"
-      printf '%s\n' "$merged" > "$settings"
-      info "merge ~/.claude/settings.json (previous copy in ${BACKUP/#"$HOME"/\~}/.claude/)"
-    fi
+    mkdir -p "$BACKUP/.claude"
+    cp "$settings" "$BACKUP/.claude/settings.json"
+    printf '%s\n' "$merged" > "$settings"
+    info "merge ~/.claude/settings.json (previous copy in ${BACKUP/#"$HOME"/\~}/.claude/)"
   fi
+fi
+
+step "Codex settings"
+# Merged rather than linked: config.toml also holds trusted project paths,
+# plugins, MCP servers, and machine-specific state. Respects CODEX_HOME.
+codex_config="${CODEX_HOME:-$HOME/.codex}/config.toml"
+codex_label="${codex_config/#"$HOME"/\~}"
+codex_tmp="$(mktemp)"
+if [ -f "$codex_config" ]; then
+  awk -f "$DOTFILES/codex/merge.awk" "$DOTFILES/codex/config.toml" "$codex_config" > "$codex_tmp"
+else
+  awk -f "$DOTFILES/codex/merge.awk" "$DOTFILES/codex/config.toml" /dev/null > "$codex_tmp"
+fi
+if [ -f "$codex_config" ] && cmp -s "$codex_tmp" "$codex_config"; then
+  info "ok    $codex_label"
+else
+  mkdir -p "$(dirname "$codex_config")"
+  if [ -s "$codex_config" ]; then
+    if [[ "$codex_config" == "$HOME"/* ]]; then
+      codex_rel="${codex_config#"$HOME"/}"
+    else
+      codex_rel="codex/config.toml"
+    fi
+    mkdir -p "$(dirname "$BACKUP/$codex_rel")"
+    cp "$codex_config" "$BACKUP/$codex_rel"
+    cat "$codex_tmp" > "$codex_config"
+    info "merge $codex_label (previous copy in ${BACKUP/#"$HOME"/\~}/$(dirname "$codex_rel")/)"
+  else
+    cat "$codex_tmp" > "$codex_config"
+    info "set   $codex_label"
+  fi
+fi
+rm -f "$codex_tmp"
+
+if [ "$OS" = Darwin ]; then
 
   step "Keyboard and desktops"
   # F1-F4, F9 and F10 switch to desktops 1-6 (make seven in Mission Control),
@@ -327,15 +374,73 @@ LOCAL
   info "created ~/.gitconfig_local - fill in name and email"
 fi
 
-if [ "$DO_BREW" -eq 1 ] && [ "$OS" != Darwin ]; then
-  info "--brew is macOS only; skipping."
-elif [ "$DO_BREW" -eq 1 ]; then
+if [ "$DO_BREW_FLAG" -eq 1 ] && [ "$OS" != Darwin ]; then
+  info "--brew is macOS only; use --packages on Omarchy."
+fi
+
+if [ "$DO_PACKAGES" -eq 1 ] && [ "$OS" = Darwin ]; then
   step "Homebrew packages"
   if ! command -v brew > /dev/null 2>&1; then
     info "Homebrew not installed. See https://brew.sh, then re-run."
   else
     brew bundle install --file="$DOTFILES/Brewfile"
   fi
+elif [ "$DO_PACKAGES" -eq 1 ] && [ "$OS" = Linux ]; then
+  step "Omarchy packages"
+  if ! command -v pacman > /dev/null 2>&1; then
+    info "SKIP  pacman not found"
+  else
+    missing_pkgs=()
+    missing_aur=()
+    while read -r kind pkg _; do
+      [[ -z "$kind" || "$kind" == \#* ]] && continue
+      if pacman -T "$pkg" > /dev/null 2>&1 || { [ "${pkg%-bin}" != "$pkg" ] && pacman -T "${pkg%-bin}" > /dev/null 2>&1; }; then
+        continue
+      fi
+      case "$kind" in
+        pkg) missing_pkgs+=("$pkg") ;;
+        aur) missing_aur+=("$pkg") ;;
+        *)   info "SKIP  unknown package kind '$kind' for $pkg" ;;
+      esac
+    done < "$DOTFILES/omarchy/packages"
+
+    if [ "${#missing_pkgs[@]}" -eq 0 ] && [ "${#missing_aur[@]}" -eq 0 ]; then
+      info "ok    all packages installed"
+    else
+      if [ "${#missing_pkgs[@]}" -gt 0 ]; then
+        info "install official: ${missing_pkgs[*]}"
+        if command -v omarchy-pkg-add > /dev/null 2>&1; then
+          omarchy-pkg-add "${missing_pkgs[@]}"
+        elif command -v omarchy > /dev/null 2>&1; then
+          omarchy pkg add "${missing_pkgs[@]}"
+        else
+          sudo pacman -S --needed "${missing_pkgs[@]}"
+        fi
+      fi
+      if [ "${#missing_aur[@]}" -gt 0 ]; then
+        info "install AUR: ${missing_aur[*]}"
+        if command -v omarchy-pkg-aur-add > /dev/null 2>&1; then
+          omarchy-pkg-aur-add "${missing_aur[@]}"
+        elif command -v yay > /dev/null 2>&1; then
+          yay -S --needed "${missing_aur[@]}"
+        elif command -v paru > /dev/null 2>&1; then
+          paru -S --needed "${missing_aur[@]}"
+        else
+          info "SKIP  no AUR helper found; install manually: ${missing_aur[*]}"
+        fi
+      fi
+    fi
+  fi
+fi
+
+step "Git hooks"
+# Linked only once betterleaks is installed, so a link-only install or `git pull`
+# never blocks commits on a machine that hasn't run `mise install` yet.
+if PATH="/opt/homebrew/bin:$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH" command -v betterleaks > /dev/null 2>&1; then
+  link gitconfig_betterleaks "$HOME/.gitconfig_betterleaks"
+else
+  prune "$HOME/.gitconfig_betterleaks"
+  info "SKIP  ~/.gitconfig_betterleaks (run 'mise install' to install betterleaks, then re-run ./install.sh)"
 fi
 
 if [ "$OS" = Darwin ]; then
@@ -350,14 +455,14 @@ elif [ "$DO_MAIN" -eq 1 ]; then
   step "Main Mac"
   # Assign apps to Desktops 1-6 by looking up this Mac's Space UUIDs dynamically.
   # Bundle IDs in com.apple.spaces app-bindings must be lowercase.
-  if [ ! -x /usr/bin/jq ]; then
-    info "SKIP  desktop app assignments (/usr/bin/jq not found)"
+  if [ -z "$JQ" ]; then
+    info "SKIP  desktop app assignments (jq not found)"
   else
     spaces_json="$(defaults export com.apple.spaces - 2> /dev/null | plutil -convert json -o - - 2> /dev/null || echo '{}')"
     spaces=()
     while IFS= read -r uuid; do
       [ -n "$uuid" ] && spaces+=("$uuid")
-    done < <(printf '%s\n' "$spaces_json" | /usr/bin/jq -r '([(.SpacesDisplayConfiguration."Management Data".Monitors // [])[] | select(."Display Identifier" == "Main" and (.Spaces | type == "array"))] + [(.SpacesDisplayConfiguration."Management Data".Monitors // [])[] | select(.Spaces | type == "array")])[0].Spaces // [] | map(select(.type == 0) | .uuid) | .[]')
+    done < <(printf '%s\n' "$spaces_json" | "$JQ" -r '([(.SpacesDisplayConfiguration."Management Data".Monitors // [])[] | select(."Display Identifier" == "Main" and (.Spaces | type == "array"))] + [(.SpacesDisplayConfiguration."Management Data".Monitors // [])[] | select(.Spaces | type == "array")])[0].Spaces // [] | map(select(.type == 0) | .uuid) | .[]')
 
     if [ "${#spaces[@]}" -lt 6 ]; then
       info "SKIP  desktop app assignments (found ${#spaces[@]} desktops, need at least 6 in Mission Control)"
@@ -365,7 +470,8 @@ elif [ "$DO_MAIN" -eq 1 ]; then
       assigned=ok
       while IFS='|' read -r desk bundle _; do
         target="${spaces[$((desk - 1))]}"
-        current="$(printf '%s\n' "$spaces_json" | /usr/bin/jq -r --arg id "$bundle" '."app-bindings"[$id] // ""')"
+        # shellcheck disable=SC2016
+        current="$(printf '%s\n' "$spaces_json" | "$JQ" -r --arg id "$bundle" '."app-bindings"[$id] // ""')"
         if [ "$current" != "$target" ]; then
           defaults write com.apple.spaces app-bindings -dict-add "$bundle" "$target"
           assigned="set"
@@ -508,7 +614,8 @@ case "$OS" in
   Darwin)
     cat <<'NEXT'
   Then:
-    - mise install   (Ruby, Node, uv, agent-browser, Firecrawl and Heroku from config/mise/config.toml)
+    - mise install   (Ruby, Node, uv, Betterleaks, agent-browser, Firecrawl and Heroku from config/mise/config.toml)
+    - ./install.sh   (re-run after `mise install` to enable the Betterleaks git hook)
     - firecrawl init   (signs in to Firecrawl and adds its skills to the agents)
     - plannotator   (installer with --skip-gemini --skip-opencode, then add its Claude Code plugin)
     - ./install.sh --all   (if not run yet: brew bundle, tpm, vim-plug, login shell, hostname)
@@ -522,9 +629,16 @@ NEXT
       printf '    - Remove preinstalled apps you do not use (needs sudo):\n        sudo rm -rf%s\n' "$apps"
     fi
     ;;
-  Linux) cat <<'NEXT' ;;
-  Not handled here, by design. Omarchy does not ship these:
-    - omarchy-pkg-add vim git-delta atuin   (vimrc, gitconfig pager, shell history)
-    - herdr   (config/herdr is linked; install from https://herdr.dev)
+  Linux)
+    cat <<'NEXT'
+  Then:
+    - mise install   (Ruby, Node, uv, Betterleaks, agent-browser, Firecrawl and Heroku from config/mise/config.toml)
+    - ./install.sh   (re-run after `mise install` to enable the Betterleaks git hook)
+    - Rex server: curl -fsSL https://pkgs.superlogical.com/rex/install.sh | sh && rex server install
+    - firecrawl init   (signs in to Firecrawl and adds its skills to the agents)
+    - plannotator   (installer with --skip-gemini --skip-opencode, then add its Claude Code plugin)
+    - ./install.sh --all   (if not run yet: omarchy/packages, tpm, vim-plug, hostname)
+    - hyprctl reload && hyprctl configerrors   (apply and validate Hyprland overrides)
 NEXT
+    ;;
 esac

@@ -28,7 +28,7 @@ brew "ast-grep"                 # structural search; agents get its skill
 
 # Terminal and multiplexers
 brew "vim"
-brew "tmux"                     # Overmind needs it; bin/tat; fallback
+brew "tmux"                     # deprecated in favor of Rex; Overmind still needs it
 brew "herdr"                    # agent workspaces; config/herdr
 cask "ghostty"
 cask "rex-app"
@@ -41,7 +41,6 @@ brew "lazygit"
 brew "gh"
 brew "worktrunk"                # `wt`: create and find worktrees
 brew "hunk"
-brew "betterleaks"              # staged-secrets hook in gitconfig_macos
 brew "lefthook"
 
 # Runtimes, processes and services
