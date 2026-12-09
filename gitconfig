@@ -15,7 +15,7 @@
 [core]
   editor = vim
   excludesfile = ~/.gitignore
-  pager = delta
+  pager = "sh -c 'if command -v delta > /dev/null 2>&1; then exec delta; else exec less -FRX; fi'"
 [push]
   autoSetupRemote = true
 [pull]
@@ -39,7 +39,7 @@
   verbose = true
 
 [interactive]
-    diffFilter = delta --color-only --features=interactive
+    diffFilter = "sh -c 'if command -v delta > /dev/null 2>&1; then exec delta --color-only --features=interactive; else exec cat; fi'"
 
 [delta]
     features = decorations
@@ -59,7 +59,12 @@
 [credential "https://git.heroku.com"]
 	helper = !heroku git:credentials
 
-# Last, so a machine's own settings win over everything above.
+[user]
+  useConfigOnly = true
+
+# Last, so a machine's own settings win over everything above (including on
+# machines still symlinking ~/.gitconfig -> gitconfig prior to running
+# ./install.sh to migrate to a machine-owned ~/.gitconfig).
 [include]
-  path = ~/.gitconfig_local
   path = ~/.gitconfig_betterleaks   # linked by install.sh once betterleaks is installed
+  path = ~/.gitconfig_local

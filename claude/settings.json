@@ -4,7 +4,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "bash \"$HOME/.claude/statusline.sh\""
+    "command": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/statusline.sh\""
   },
   "hooks": {
     "SessionStart": [
@@ -12,7 +12,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$HOME/.claude/hooks/mise-env.sh\"",
+            "command": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/mise-env.sh\"",
             "timeout": 10
           }
         ]
@@ -23,7 +23,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$HOME/.claude/hooks/mise-env.sh\"",
+            "command": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/mise-env.sh\"",
             "timeout": 10
           }
         ]
@@ -35,7 +35,11 @@
       "Read(~/.ssh/**)",
       "Read(~/.aws/**)",
       "Read(~/.gnupg/**)",
-      "Read(~/.netrc)"
+      "Read(~/.netrc)",
+      "Read(~/.bash_history)",
+      "Read(~/.local/share/atuin/history.db)",
+      "Read(~/.extra)",
+      "Read(~/.config/gh/hosts.yml)"
     ]
   },
   "sandbox": {
@@ -48,7 +52,11 @@
         "~/.ssh",
         "~/.aws",
         "~/.gnupg",
-        "~/.netrc"
+        "~/.netrc",
+        "~/.bash_history",
+        "~/.local/share/atuin/history.db",
+        "~/.extra",
+        "~/.config/gh/hosts.yml"
       ]
     }
   }
