@@ -9,6 +9,7 @@
 #   ./install.sh --brew     # macOS alias for --packages
 #   ./install.sh --all      # --packages plus vim-plug, hostname, tpm (not Debian), login shell (macOS)
 #   ./install.sh --main     # macOS: main Mac desktop assignments and login apps
+#   ./install.sh --devbox   # Linux dev machine: everything under $HOME, no prompts, no sudo
 #
 set -euo pipefail
 
@@ -46,6 +47,7 @@ DO_PACKAGES=0
 DO_BREW_FLAG=0
 DO_EXTRAS=0
 DO_MAIN=0
+DO_DEVBOX=0
 
 for arg in "$@"; do
   case "$arg" in
@@ -53,10 +55,30 @@ for arg in "$@"; do
     --brew)     DO_BREW_FLAG=1; [ "$OS" = Darwin ] && DO_PACKAGES=1 ;;
     --all)      DO_PACKAGES=1; DO_EXTRAS=1 ;;
     --main)     DO_MAIN=1 ;;
-    -h|--help)  sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --devbox)   DO_DEVBOX=1 ;;
+    -h|--help)  sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *)          echo "unknown option: $arg (try --help)" >&2; exit 1 ;;
   esac
 done
+
+# A dev machine keeps only $HOME across image rebuilds and installs at boot
+# with nobody watching: no system packages, no sudo, no prompts. Its image
+# owns the language runtimes.
+if [ "$DO_DEVBOX" -eq 1 ]; then
+  if [ "$#" -gt 1 ]; then
+    echo "--devbox takes no other options" >&2
+    exit 1
+  elif [ "$PLATFORM" = macos ] || [ "$PLATFORM" = omarchy ]; then
+    echo "--devbox is for Linux dev machines (this is $PLATFORM)" >&2
+    exit 1
+  fi
+  PLATFORM="devbox"
+  # Whatever checkout this was started from, mise must read only the home's
+  # config: its shims pick tool versions by directory.
+  cd "$HOME"
+fi
+# Devbox steps that failed (network, mostly): the rest still run, then exit 1.
+failed=()
 
 info() { printf '  %s\n' "$*"; }
 step() { printf '\n==> %s\n' "$*"; }
@@ -123,6 +145,33 @@ has_rex() {
 
 rex_service_installed() {
   systemctl --user is-enabled --quiet rex.socket 2> /dev/null
+}
+
+# ensure_mise: install mise into ~/.local/bin when missing (needs no root).
+ensure_mise() {
+  if command -v mise > /dev/null 2>&1 || [ -x "$HOME/.local/bin/mise" ]; then
+    info "ok    mise installed"
+  else
+    info "installing mise..."
+    # Bounded: a server that stalls must not hold an unattended boot forever.
+    curl -fsSL --connect-timeout 30 --max-time 120 https://mise.run | timeout 1800 sh || return 1
+  fi
+  [[ ":$PATH:" == *":$HOME/.local/bin:"* ]] || export PATH="$HOME/.local/bin:$PATH"
+}
+
+# ensure_vim_plug [note]: download vim-plug when missing.
+ensure_vim_plug() {
+  if [ -f "$HOME/.vim/autoload/plug.vim" ]; then
+    info "ok    vim-plug installed"
+  else
+    # Downloaded beside it and renamed, so a cut transfer is never taken for
+    # the file on the next run.
+    local plug="$HOME/.vim/autoload/plug.vim"
+    curl -fLo "$plug.part" --create-dirs --connect-timeout 30 --max-time 300 \
+      https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim || return 1
+    mv "$plug.part" "$plug"
+    info "installed vim-plug${1:-}"
+  fi
 }
 
 # git_version_at_least <major> <minor>: true if installed git is >= major.minor.
@@ -322,8 +371,13 @@ case "$PLATFORM" in
     prune "$HOME/.config/walker"
     prune "$HOME/.config/waybar"
     ;;
-  debian)
+  debian|devbox)
     link debian/mise.toml     "$HOME/.config/mise/config.toml"
+    if [ "$PLATFORM" = devbox ]; then
+      link debian/mise-devbox.toml "$HOME/.config/mise/conf.d/devbox.toml"
+    else
+      prune "$HOME/.config/mise/conf.d/devbox.toml"
+    fi
     hook "$HOME/.bashrc" "[ -f \"$DOTFILES/bashrc\" ] && source \"$DOTFILES/bashrc\""
     # Stock Debian ~/.bashrc returns early when non-interactive, so also hook
     # the login profile for non-interactive login shells (`bash -lc`, agents).
@@ -352,6 +406,15 @@ step "Git identity"
 # tracked, so a work machine and a personal one can differ.
 if [ -f "$HOME/.gitconfig_local" ]; then
   info "ok    ~/.gitconfig_local exists"
+elif [ "$PLATFORM" = devbox ]; then
+  # Commented out: empty values would override an identity the machine sets
+  # in /etc/gitconfig, and nobody is here to fill them in.
+  cat > "$HOME/.gitconfig_local" <<'LOCAL'
+[user]
+#  name =
+#  email =
+LOCAL
+  info "created ~/.gitconfig_local - fill in name and email unless the machine sets them"
 else
   cat > "$HOME/.gitconfig_local" <<'LOCAL'
 [user]
@@ -444,13 +507,7 @@ elif [ "$DO_PACKAGES" -eq 1 ] && [ "$PLATFORM" = debian ]; then
   fi
 
   step "mise"
-  if command -v mise > /dev/null 2>&1 || [ -x "$HOME/.local/bin/mise" ]; then
-    info "ok    mise installed"
-  else
-    info "installing mise..."
-    curl -fsSL https://mise.run | sh
-  fi
-  [[ ":$PATH:" == *":$HOME/.local/bin:"* ]] || export PATH="$HOME/.local/bin:$PATH"
+  ensure_mise
 
   step "Optional VM bundles"
   # 1. Rex user service (systemd)
@@ -516,7 +573,31 @@ elif [ "$DO_PACKAGES" -eq 1 ] && [ "$PLATFORM" = debian ]; then
   fi
 fi
 
-# Refresh jq lookup in case --packages just installed it (e.g. fresh Debian VM).
+if [ "$PLATFORM" = devbox ]; then
+  step "mise"
+  ensure_mise || failed+=("mise")
+
+  step "mise tools"
+  # Only the tools these dotfiles name, into ~/.local/share/mise: a bare
+  # `mise install` would also install whatever else the home's own mise
+  # config asks for, a runtime included.
+  devbox_tools=()
+  while IFS= read -r tool; do
+    devbox_tools+=("$tool")
+  done < <(sed -n '/^\[tools\]/,/^\[[^t]/s/^\([A-Za-z0-9_-]\{1,\}\) *=.*/\1/p' \
+    "$DOTFILES/debian/mise.toml" "$DOTFILES/debian/mise-devbox.toml")
+  if ! command -v mise > /dev/null 2>&1; then
+    info "SKIP  mise not found"
+  elif [ "${#devbox_tools[@]}" -gt 0 ] && MISE_YES=1 mise install "${devbox_tools[@]}"; then
+    info "ok    mise tools"
+  else
+    failed+=("mise install")
+  fi
+  # jq for the Claude Code settings merge below comes from mise here.
+  PATH="$PATH:$HOME/.local/share/mise/shims"
+fi
+
+# Refresh jq lookup in case the steps above just installed it.
 find_jq
 
 step "Claude Code settings"
@@ -605,12 +686,35 @@ if [ "$DO_EXTRAS" -eq 1 ]; then
   fi
 
   step "vim-plug"
-  if [ -f "$HOME/.vim/autoload/plug.vim" ]; then
-    info "ok    vim-plug installed"
+  ensure_vim_plug " - run :PlugInstall in vim"
+fi
+
+if [ "$PLATFORM" = devbox ]; then
+  step "Vim plugins"
+  if ! command -v vim > /dev/null 2>&1; then
+    info "SKIP  vim not found"
+  elif ! ensure_vim_plug; then
+    failed+=("vim-plug")
   else
-    curl -fLo "$HOME/.vim/autoload/plug.vim" --create-dirs \
-      https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
-    info "installed vim-plug - run :PlugInstall in vim"
+    # A clone cut short (the machine stopped mid-install) leaves a folder
+    # holding only a .git with no commit, which PlugInstall reports but never
+    # repairs: remove it so it is cloned again. A folder with any file of its
+    # own is never touched.
+    for plugin in "$HOME"/.vim/plugged/*/; do
+      [ -e "$plugin.git" ] || continue
+      [ -z "$(find "$plugin" -mindepth 1 -maxdepth 1 ! -name .git -print -quit)" ] || continue
+      git --git-dir="$plugin.git" rev-parse --verify -q HEAD > /dev/null 2>&1 || rm -rf "$plugin"
+    done
+    # Installs what vimrc lists and is missing. Fails if vim-plug marks a
+    # plugin as failed (x) or one is still missing afterwards. -N: with -u,
+    # Vim would read vimrc in compatible mode.
+    if vim -N -es -u "$HOME/.vimrc" -i NONE -c 'PlugInstall --sync' \
+      -c 'if search("^x ", "nw") || len(filter(values(g:plugs), "!isdirectory(v:val.dir)")) | cquit | endif' \
+      -c 'qa' < /dev/null > /dev/null; then
+      info "ok    Vim plugins"
+    else
+      failed+=("Vim plugins")
+    fi
   fi
 fi
 
@@ -930,4 +1034,16 @@ NEXT
     - Install coding agents (Claude Code, Codex, etc.) manually on VMs that need them
 NEXT
     ;;
+  devbox)
+    cat <<'NEXT'
+  Then:
+    - Open a new shell (or `source ~/.bashrc`)
+    - devbox-update   (later: pull the dotfiles and run this again)
+NEXT
+    ;;
 esac
+
+if [ "${#failed[@]}" -gt 0 ]; then
+  printf '\n  FAILED: %s\n  Run it again: finished steps are skipped.\n' "$(IFS=,; printf '%s' "${failed[*]}")" >&2
+  exit 1
+fi

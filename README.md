@@ -73,6 +73,18 @@ Then, in a new terminal:
 2. Git name and email in `~/.gitconfig_local`
 3. Install coding agents manually on VMs that need them
 
+## Dev machines
+
+For Debian-based containers or VMs where only `$HOME` survives a rebuild of the image, and the image provides git, curl, Vim and the language runtimes. Same clone, then at boot:
+
+```sh
+~/code/dotfiles/install.sh --devbox < /dev/null
+```
+
+No prompts, no sudo, no system packages. It links the dotfiles, puts [mise](https://mise.jdx.dev) in `~/.local/bin`, installs the CLI tools in [`debian/mise.toml`](debian/mise.toml) and the Vim plugins. [`debian/mise-devbox.toml`](debian/mise-devbox.toml) keeps mise away from the image's Ruby and other runtimes. It exits 1 if a download failed; run it again.
+
+Then, once: Git name and email in `~/.gitconfig_local`, unless the machine sets them.
+
 ## Tools
 
 - **Shell:** [Bash](https://www.gnu.org/software/bash/), [bash-completion](https://github.com/scop/bash-completion), [Starship](https://starship.rs), [zoxide](https://github.com/ajeetdsouza/zoxide), [Atuin](https://atuin.sh), [ShellCheck](https://www.shellcheck.net)
@@ -114,4 +126,10 @@ Debian:
 sudo apt-get update && sudo apt-get upgrade
 cd ~/code/dotfiles && git pull && ./install.sh --packages
 mise upgrade
+```
+
+Dev machine (pulls the dotfiles and runs `install.sh --devbox` again):
+
+```sh
+devbox-update
 ```
