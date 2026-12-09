@@ -12,21 +12,21 @@ function trim(s) {
   return s
 }
 
-# Track multiline string state (""", ''', or "") across lines so lines inside a
-# multiline string are never treated as section headers or keys.
-function update_ml(s, state,    i, n, ch, q) {
+# Track multiline string/array/inline-table state across lines so continuation
+# lines are never treated as section headers or keys.
+function update_ml(s,    i, n, ch, q) {
   n = length(s)
   i = 1
   while (i <= n) {
-    if (state == "") {
+    if (ml_quote == "") {
       ch = substr(s, i, 1)
       if (ch == "#") {
         break
       } else if (substr(s, i, 3) == "\"\"\"") {
-        state = "\"\"\""
+        ml_quote = "\"\"\""
         i += 3
       } else if (substr(s, i, 3) == "'''") {
-        state = "'''"
+        ml_quote = "'''"
         i += 3
       } else if (ch == "\"") {
         i++
@@ -45,31 +45,46 @@ function update_ml(s, state,    i, n, ch, q) {
         i++
         while (i <= n && substr(s, i, 1) != "'") i++
         i++
+      } else if (ch == "[") {
+        ml_bracket++
+        i++
+      } else if (ch == "]") {
+        if (ml_bracket > 0) ml_bracket--
+        i++
+      } else if (ch == "{") {
+        ml_brace++
+        i++
+      } else if (ch == "}") {
+        if (ml_brace > 0) ml_brace--
+        i++
       } else {
         i++
       }
-    } else if (state == "\"\"\"") {
+    } else if (ml_quote == "\"\"\"") {
       ch = substr(s, i, 1)
       if (ch == "\\") {
         i += 2
       } else if (substr(s, i, 3) == "\"\"\"") {
         while (substr(s, i, 4) == "\"\"\"\"") i++
-        state = ""
+        ml_quote = ""
         i += 3
       } else {
         i++
       }
-    } else if (state == "'''") {
+    } else if (ml_quote == "'''") {
       if (substr(s, i, 3) == "'''") {
         while (substr(s, i, 4) == "''''") i++
-        state = ""
+        ml_quote = ""
         i += 3
       } else {
         i++
       }
     }
   }
-  return state
+}
+
+function in_ml() {
+  return (ml_quote != "" || ml_bracket > 0 || ml_brace > 0)
 }
 
 function add_section(sec) {
@@ -79,11 +94,12 @@ function add_section(sec) {
   }
 }
 
-function flush_blanks() {
-  while (blanks > 0) {
-    print ""
-    blanks--
+function flush_pending(    i) {
+  for (i = 1; i <= npending; i++) {
+    print pending[i]
+    wrote_any = 1
   }
+  npending = 0
 }
 
 function flush_missing(sec,    i, n, k, added) {
@@ -113,8 +129,11 @@ function parse_key(line,    s, k) {
   s = line
   sub(/^[[:space:]]+/, "", s)
   if (match(s, /^("([^"\\]|\\.)*"|'[^']*'|[A-Za-z0-9_.-]+)[[:space:]]*=/)) {
-    k = substr(s, 1, RLENGTH - 1)
-    return trim(k)
+    k = trim(substr(s, 1, RLENGTH - 1))
+    if (k ~ /^"[A-Za-z0-9_-]+"$/ || k ~ /^'[A-Za-z0-9_-]+'$/) {
+      k = substr(k, 2, length(k) - 2)
+    }
+    return k
   }
   return ""
 }
@@ -151,56 +170,49 @@ NR == FNR {
 
 # Pass 2: stream the existing config.toml, updating/inserting our keys in place.
 {
-  if (in_ml != "") {
-    if (skip_ml != "") {
-      in_ml = update_ml($0, in_ml)
-      if (in_ml == "") skip_ml = ""
+  if (in_ml()) {
+    if (skip_ml) {
+      update_ml($0)
+      if (!in_ml()) skip_ml = 0
       next
     }
-    flush_blanks()
+    flush_pending()
     print $0
     wrote_any = 1
-    in_ml = update_ml($0, in_ml)
+    update_ml($0)
     next
   }
 
-  if ($0 ~ /^[[:space:]]*$/) {
-    blanks++
+  if ($0 ~ /^[[:space:]]*$/ || $0 ~ /^[[:space:]]*#/) {
+    pending[++npending] = $0
     next
   }
 
   if ($0 ~ /^[[:space:]]*\[/) {
     added = flush_missing(cur_sec)
-    if (added && blanks == 0) print ""
-    flush_blanks()
+    if (added && (npending == 0 || pending[1] !~ /^[[:space:]]*$/)) print ""
+    flush_pending()
     print $0
     wrote_any = 1
     cur_sec = parse_header($0)
     next
   }
 
-  if ($0 ~ /^[[:space:]]*#/) {
-    flush_blanks()
-    print $0
-    wrote_any = 1
-    next
-  }
-
   k = parse_key($0)
   if (k != "" && ((cur_sec, k) in ours_line)) {
-    flush_blanks()
+    flush_pending()
     print ours_line[cur_sec, k]
     wrote_any = 1
     emitted[cur_sec, k] = 1
-    in_ml = update_ml(parse_rhs($0), "")
-    if (in_ml != "") skip_ml = in_ml
+    update_ml(parse_rhs($0))
+    if (in_ml()) skip_ml = 1
     next
   }
 
-  flush_blanks()
+  flush_pending()
   print $0
   wrote_any = 1
-  in_ml = update_ml($0, "")
+  update_ml($0)
 }
 
 END {
@@ -219,7 +231,7 @@ END {
     }
     if (need) {
       if (wrote_any) {
-        if (blanks > 0) flush_blanks()
+        if (npending > 0) flush_pending()
         else print ""
       }
       print sec
@@ -227,5 +239,5 @@ END {
       flush_missing(sec)
     }
   }
-  flush_blanks()
+  flush_pending()
 }

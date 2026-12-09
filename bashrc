@@ -1,17 +1,27 @@
-# Linux (Omarchy and Debian): sourced from the end of ~/.bashrc for interactive
-# shells (after the distro's own defaults, so anything set here wins), and from
-# ~/.bash_profile (Omarchy) or ~/.profile (Debian) for non-interactive login
-# shells (`bash -lc`, scripts, agents) where ~/.bashrc returns early. macOS uses
-# bash_profile.
+# Shared Bash config for macOS, Omarchy and Debian.
+#
+# Linked to ~/.bashrc on macOS (sourced by ~/.bash_profile for login shells and
+# directly by interactive non-login shells). On Omarchy and Debian, sourced from
+# the end of ~/.bashrc (so ours wins over distro defaults) and from
+# ~/.bash_profile or ~/.profile for non-interactive login shells (`bash -lc`,
+# scripts, agents) where distro ~/.bashrc returns early.
+#
+# Everything above the interactive guard also reaches non-interactive login
+# shells: paths, settings, private account selectors and mise's shims.
+# Completion, key bindings, history and the prompt load below it.
 
-if [[ "${BASH_SOURCE[0]}" == */* ]]; then
-  _dotfiles_bin="${BASH_SOURCE[0]%/*}/bin"
+_dotfiles_src="$(readlink -f "${BASH_SOURCE[0]}" 2> /dev/null || printf '%s' "${BASH_SOURCE[0]}")"
+if [[ "$_dotfiles_src" == */* ]]; then
+  _dotfiles_bin="${_dotfiles_src%/*}/bin"
 else
   _dotfiles_bin="$PWD/bin"
 fi
 [[ ":$PATH:" == *":$_dotfiles_bin:"* ]] || export PATH="$_dotfiles_bin:$PATH"
 [[ ":$PATH:" == *":$HOME/.local/bin:"* ]] || export PATH="$PATH:$HOME/.local/bin"
-unset _dotfiles_bin
+unset _dotfiles_src _dotfiles_bin
+
+# Ensure Homebrew is on PATH for macOS non-login shells launched without it.
+[ -z "${HOMEBREW_PREFIX:-}" ] && [ -x /opt/homebrew/bin/brew ] && eval "$(/opt/homebrew/bin/brew shellenv)"
 
 # Vim only; overrides Omarchy's default editor.
 export EDITOR="vim"
@@ -38,32 +48,19 @@ unset file
 # Case-insensitive globbing (used in pathname expansion)
 shopt -s nocaseglob
 
-# Append to the Bash history file, rather than overwriting it
-shopt -s histappend
-
-# Keep a long, timestamped history; skip duplicates and lines starting with a space
-HISTSIZE=100000
-HISTFILESIZE=100000
-HISTCONTROL=ignoreboth
-HISTTIMEFORMAT='%F %T '
-
 # Autocorrect typos in path names when using `cd`
 shopt -s cdspell
 
 # Type a directory name to cd into it; `**` matches across directories
-shopt -s autocd globstar 2> /dev/null
-
-# Share history across panes: append this shell's new lines, then read
-# what other shells have appended since the last prompt.
-# shellcheck disable=SC2128,SC2178
-if [[ "$(declare -p PROMPT_COMMAND 2> /dev/null)" == "declare -a"* ]]; then
-  [[ "${PROMPT_COMMAND[*]}" == *"history -a"* ]] || PROMPT_COMMAND+=("history -a; history -n")
-elif [[ "${PROMPT_COMMAND:-}" != *"history -a"* ]]; then
-  PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND ;} history -a; history -n"
-fi
+shopt -s autocd globstar 2> /dev/null  # bash 4+; macOS bash 3.2 lacks both
 
 # Load bash-completion when the distro's ~/.bashrc didn't already.
-if ! shopt -oq posix && ! declare -F _completion_loader > /dev/null; then
+if [ -r "${HOMEBREW_PREFIX:-}/etc/profile.d/bash_completion.sh" ]; then
+  # Ensure existing Homebrew v1 completions continue to work
+  export BASH_COMPLETION_COMPAT_DIR="$HOMEBREW_PREFIX/etc/bash_completion.d"
+  # shellcheck source=/dev/null
+  source "$HOMEBREW_PREFIX/etc/profile.d/bash_completion.sh"
+elif ! shopt -oq posix && ! declare -F _completion_loader > /dev/null; then
   if [ -r /usr/share/bash-completion/bash_completion ]; then
     # shellcheck source=/dev/null
     source /usr/share/bash-completion/bash_completion
@@ -90,8 +87,8 @@ if declare -F __git_complete > /dev/null; then
 fi
 
 # Interactive tools: Omarchy already initializes mise, fzf, zoxide and starship
-# before sourcing this file; Debian does not. mise goes first so mise-managed
-# CLI tools on Debian (bat, fzf, zoxide, starship, atuin) are on PATH.
+# before sourcing this file; macOS and Debian do not. mise goes first so
+# mise-managed CLI tools on Debian (bat, fzf, zoxide, starship, atuin) are on PATH.
 if ! declare -F _mise_hook > /dev/null && command -v mise > /dev/null; then
   eval "$(mise activate bash)"
 fi
@@ -108,4 +105,24 @@ fi
 
 # Shell history (config/atuin/config.toml). Runs after fzf (takes Ctrl-R and Up)
 # and after starship so bash-preexec wraps PROMPT_COMMAND without clobbering it.
-command -v atuin > /dev/null && eval "$(atuin init bash)"
+# When Atuin is active, keep Bash history in-memory only: bash-preexec strips
+# ignorespace from HISTCONTROL, which would leak space-prefixed commands into
+# plaintext ~/.bash_history even when Atuin ignores them.
+HISTSIZE=100000
+if command -v atuin > /dev/null; then
+  unset HISTFILE
+  eval "$(atuin init bash)"
+else
+  shopt -s histappend
+  HISTFILESIZE=100000
+  HISTCONTROL=ignoreboth
+  HISTTIMEFORMAT='%F %T '
+  # Share history across panes: append this shell's new lines, then read
+  # what other shells have appended since the last prompt.
+  # shellcheck disable=SC2128,SC2178
+  if [[ "$(declare -p PROMPT_COMMAND 2> /dev/null)" == "declare -a"* ]]; then
+    [[ "${PROMPT_COMMAND[*]}" == *"history -a"* ]] || PROMPT_COMMAND+=("history -a; history -n")
+  elif [[ "${PROMPT_COMMAND:-}" != *"history -a"* ]]; then
+    PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND ;} history -a; history -n"
+  fi
+fi

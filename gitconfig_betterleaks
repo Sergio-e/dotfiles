@@ -11,4 +11,4 @@
 #   git diff --cached --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ | betterleaks stdin --git-diff --redact --verbose
 [hook "betterleaks"]
   event = pre-commit
-  command = PATH="/opt/homebrew/bin:$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH" betterleaks git --pre-commit --redact --staged --no-banner --log-level warn --verbose
+  command = PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:/opt/homebrew/bin:$PATH" betterleaks git --pre-commit --redact --staged --no-banner --log-level warn --verbose
