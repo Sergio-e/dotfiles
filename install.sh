@@ -540,14 +540,31 @@ elif [ "$DO_PACKAGES" -eq 1 ] && [ "$PLATFORM" = debian ]; then
   fi
 
   # 3. Extra CLI tools
-  extra_apt=(btop shellcheck)
+  # Prebuilt Linux leaf dynamically links libasound (libasound2t64 on Debian 13+,
+  # libasound2 on Debian 12). Resolve after refreshing APT lists if needed so
+  # empty lists never fall back to the virtual libasound2 package on Debian 13+.
+  install_extra_apt() {
+    local pkgs=(btop shellcheck)
+    if ! apt_installed libasound2t64 && ! apt_installed libasound2; then
+      if ! apt-cache show libasound2t64 > /dev/null 2>&1 && [ "$APT_UPDATED" -eq 0 ]; then
+        as_root apt-get update
+        APT_UPDATED=1
+      fi
+      if apt-cache show libasound2t64 > /dev/null 2>&1; then
+        pkgs+=(libasound2t64)
+      else
+        pkgs+=(libasound2)
+      fi
+    fi
+    apt_install_missing "${pkgs[@]}"
+  }
   if [ "$HOME/.config/mise/conf.d/extras.toml" -ef "$DOTFILES/debian/mise-extras.toml" ]; then
-    apt_install_missing "${extra_apt[@]}"
+    install_extra_apt
     info "ok    extra CLI tools"
   elif [ ! -t 0 ]; then
     info "SKIP  extra CLI tools (non-interactive)"
-  elif ask_yn "Install extra CLI tools (yq, glow, ast-grep, lefthook, worktrunk, btop, shellcheck)?" N; then
-    apt_install_missing "${extra_apt[@]}"
+  elif ask_yn "Install extra CLI tools (yq, leaf, ast-grep, lefthook, worktrunk, btop, shellcheck)?" N; then
+    install_extra_apt
     link debian/mise-extras.toml "$HOME/.config/mise/conf.d/extras.toml"
   else
     info "skip  extra CLI tools"
