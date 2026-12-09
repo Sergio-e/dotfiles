@@ -1,0 +1,15 @@
+# Dev machine layer, linked to ~/.config/mise/conf.d/devbox.toml on top of
+# debian/mise.toml by ./install.sh --devbox. The machine's image owns the
+# language runtimes, and these dotfiles ask mise for none. disable_tools goes
+# further for mise's built-in runtimes: a checkout's mise.toml, .ruby-version
+# or .nvmrc can't make mise install or switch one either, even on a
+# `mise install` typed there. It is a list, not a wall: a runtime outside it
+# (php, dotnet) or named through another backend still installs if a checkout
+# asks and someone runs `mise install`. If an image ships a runtime through
+# mise itself, take that runtime off the list.
+
+[tools]
+jq = "latest"   # from apt on Debian VMs; a dev machine gets no system packages
+
+[settings]
+disable_tools = ["bun", "deno", "elixir", "erlang", "go", "java", "node", "python", "ruby", "rust", "swift", "zig"]

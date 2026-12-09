@@ -1,0 +1,15 @@
+#!/bin/bash
+#
+# Apply later dotfiles changes to a dev machine set up with
+# `install.sh --devbox`: pull the checkout, then run the installer again.
+# For changes already in the checkout, run `install.sh --devbox` itself.
+
+set -euo pipefail
+
+dotfiles="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+# Fast-forward only, and never through a stash: gitconfig's autoStash could
+# leave conflict markers in files every shell sources. Local edits that the
+# update doesn't touch stay; ones it does stop it here.
+git -C "$dotfiles" fetch
+git -C "$dotfiles" merge --ff-only --no-autostash '@{upstream}'
+exec "$dotfiles/install.sh" --devbox
