@@ -24,18 +24,10 @@ if [ -r "$HOME/.bashrc" ]; then
   # shellcheck source=/dev/null
   source "$HOME/.bashrc"
 else
-  _bp_src="${BASH_SOURCE[0]}"
-  while [ -L "$_bp_src" ]; do
-    _bp_link="$(readlink "$_bp_src")"
-    if [[ "$_bp_link" == /* ]]; then
-      _bp_src="$_bp_link"
-    else
-      _bp_src="${_bp_src%/*}/$_bp_link"
-    fi
-  done
+  _bp_src="$(readlink -f "${BASH_SOURCE[0]}" 2> /dev/null || printf '%s' "${BASH_SOURCE[0]}")"
   if [[ "$_bp_src" == */* ]] && [ -r "${_bp_src%/*}/bashrc" ]; then
     # shellcheck source=/dev/null
     source "${_bp_src%/*}/bashrc"
   fi
-  unset _bp_src _bp_link
+  unset _bp_src
 fi

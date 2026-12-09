@@ -14,10 +14,10 @@ set -euo pipefail
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DOTFILES_REAL="$(cd "$DOTFILES" && pwd -P)"
-BACKUP_ROOT="$HOME/.dotfiles-backup"
-BACKUP=""
-TMP_FILES=()
-trap 'rm -f ${TMP_FILES[@]+"${TMP_FILES[@]}"}' EXIT
+BACKUP="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
+if [ -d "$HOME/.dotfiles-backup" ]; then
+  chmod 700 "$HOME/.dotfiles-backup"
+fi
 OS="$(uname -s)"
 if [ "$OS" = Darwin ] && [ -d /opt/homebrew/bin ] && [[ ":$PATH:" != *":/opt/homebrew/bin:"* ]]; then
   PATH="/opt/homebrew/bin:$PATH"
@@ -33,19 +33,6 @@ case "$OS" in
     fi
     ;;
 esac
-# Load account selectors from ~/.extra unless the caller set them explicitly.
-if [ -r "$HOME/.extra" ] && [ -f "$HOME/.extra" ]; then
-  if [ -z "${CLAUDE_CONFIG_DIR+x}" ]; then
-    _extra_claude="$(bash -c 'source "$1" > /dev/null 2>&1 || true; printf "%s" "${CLAUDE_CONFIG_DIR:-}"' _ "$HOME/.extra")"
-    [ -n "$_extra_claude" ] && CLAUDE_CONFIG_DIR="$_extra_claude"
-    unset _extra_claude
-  fi
-  if [ -z "${CODEX_HOME+x}" ]; then
-    _extra_codex="$(bash -c 'source "$1" > /dev/null 2>&1 || true; printf "%s" "${CODEX_HOME:-}"' _ "$HOME/.extra")"
-    [ -n "$_extra_codex" ] && CODEX_HOME="$_extra_codex"
-    unset _extra_codex
-  fi
-fi
 CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 CODEX_DIR="${CODEX_HOME:-$HOME/.codex}"
 JQ=""
@@ -148,117 +135,6 @@ git_version_at_least() {
   (( 10#$major > want_major || (10#$major == want_major && 10#$minor >= want_minor) ))
 }
 
-# ensure_backup_dir: lazily create a private (0700) per-run backup directory.
-ensure_backup_dir() {
-  if [ -z "$BACKUP" ]; then
-    (umask 077 && mkdir -p "$BACKUP_ROOT")
-    chmod 700 "$BACKUP_ROOT"
-    BACKUP="$(umask 077 && mktemp -d "$BACKUP_ROOT/$(date +%Y%m%d-%H%M%S)-XXXXXX")"
-    chmod 700 "$BACKUP"
-  fi
-}
-
-# backup_rel <absolute path> <fallback relative path>: relative path inside $BACKUP.
-backup_rel() {
-  local path="$1" fallback="$2"
-  if [[ "$path" == "$HOME"/* ]]; then
-    printf '%s\n' "${path#"$HOME"/}"
-  else
-    printf '%s\n' "$fallback"
-  fi
-}
-
-# backup_copy <absolute path> <fallback relative path>: copy a file into $BACKUP
-# and store its backup-relative path in BACKUP_LAST_REL (never run in a subshell
-# so $BACKUP stays populated in the parent shell).
-BACKUP_LAST_REL=""
-backup_copy() {
-  local src="$1"
-  BACKUP_LAST_REL="$(backup_rel "$src" "$2")"
-  ensure_backup_dir
-  (umask 077 && mkdir -p "$(dirname "$BACKUP/$BACKUP_LAST_REL")")
-  cp -p "$src" "$BACKUP/$BACKUP_LAST_REL"
-}
-
-# resolve_link <path>: follow a symlink chain to a canonical path (resolving
-# any `..` segments when the parent directory exists).
-resolve_link() {
-  local target="$1" link dir base
-  while [ -L "$target" ]; do
-    link="$(readlink "$target")"
-    if [[ "$link" == /* ]]; then
-      target="$link"
-    else
-      dir="$(dirname "$target")"
-      target="$dir/$link"
-    fi
-  done
-  dir="$(dirname "$target")"
-  base="$(basename "$target")"
-  if [ -d "$dir" ]; then
-    dir="$(cd "$dir" && pwd -P)"
-  fi
-  printf '%s/%s\n' "$dir" "$base"
-}
-
-# points_into_repo <path>: true if <path> is a symlink whose canonical target
-# lives inside this dotfiles checkout (handles relative symlinks too).
-points_into_repo() {
-  local dst="$1" resolved
-  [ -L "$dst" ] || return 1
-  resolved="$(resolve_link "$dst")"
-  [[ "$resolved" == "$DOTFILES_REAL"/* ]]
-}
-
-# atomic_write <target> <source tmpfile>: atomically replace <target> in place.
-# If <target> is a symlink outside this repo, updates the symlink's real target
-# while preserving the symlink and its target's permissions (never reading the
-# symlink's 0755 mode on macOS). Symlinks pointing into this repo are unlinked
-# first so private settings never land in the checkout. New files default to 0600.
-atomic_write() {
-  local dst="$1" src="$2" real_dst dir stage
-  if [ -L "$dst" ]; then
-    if points_into_repo "$dst"; then
-      rm "$dst"
-      real_dst="$dst"
-    else
-      real_dst="$(resolve_link "$dst")"
-    fi
-  else
-    real_dst="$dst"
-  fi
-  dir="$(dirname "$real_dst")"
-  mkdir -p "$dir"
-  stage="$(umask 077 && mktemp "$dir/.dotfiles-stage.XXXXXX")"
-  TMP_FILES+=("$stage")
-  cp "$src" "$stage"
-  if [ -e "$real_dst" ]; then
-    # Preserve existing target permissions (follow symlinks, never symlink mode).
-    if [ "$OS" = Darwin ]; then
-      chmod "$(stat -L -f '%Lp' "$real_dst")" "$stage" 2> /dev/null || chmod 600 "$stage"
-    else
-      chmod --reference="$real_dst" "$stage" 2> /dev/null || chmod 600 "$stage"
-    fi
-  else
-    chmod 600 "$stage"
-  fi
-  mv -f "$stage" "$real_dst"
-}
-
-# find_tomllib_python: locate a Python 3.11+ binary with stdlib tomllib.
-TOMLLIB_PYTHON=""
-find_tomllib_python() {
-  local py
-  for py in python3 python3.14 python3.13 python3.12 python3.11; do
-    if command -v "$py" > /dev/null 2>&1 && "$py" -c 'import tomllib' 2> /dev/null; then
-      TOMLLIB_PYTHON="$(command -v "$py")"
-      return 0
-    fi
-  done
-  TOMLLIB_PYTHON=""
-  return 1
-}
-
 # link <repo-relative source> <absolute destination>
 link() {
   local src="$DOTFILES/$1" dst="$2"
@@ -280,9 +156,7 @@ link() {
   # path from home: two config.toml files must not land on one name. A
   # symlink that points somewhere else is replaced without ceremony.
   if [ -e "$dst" ] && [ ! -L "$dst" ]; then
-    local rel
-    rel="$(backup_rel "$dst" "$(basename "$dst")")"
-    ensure_backup_dir
+    local rel="${dst#"$HOME"/}"
     (umask 077 && mkdir -p "$(dirname "$BACKUP/$rel")")
     mv "$dst" "$BACKUP/$rel"
     info "moved existing ${dst/#"$HOME"/\~} to ${BACKUP/#"$HOME"/\~}/$rel"
@@ -295,8 +169,10 @@ link() {
 # prune <absolute destination>: drop a link an earlier version of this script
 # made. Only ever removes a symlink that points into this repo.
 prune() {
-  local dst="$1"
-  if points_into_repo "$dst"; then
+  local dst="$1" target
+  [ -L "$dst" ] || return 0
+  target="$(readlink -f "$dst" 2> /dev/null || readlink "$dst")"
+  if [[ "$target" == "$DOTFILES"/* || "$target" == "$DOTFILES_REAL"/* ]]; then
     rm "$dst"
     info "prune ${dst/#"$HOME"/\~}"
   fi
@@ -308,10 +184,7 @@ prune() {
 hook() {
   local file="$1" line="$2"
   # Never append through a symlink pointing back into this repo (legacy setup).
-  if points_into_repo "$file"; then
-    rm "$file"
-    info "migrate ${file/#"$HOME"/\~} (was symlink into repo)"
-  fi
+  prune "$file"
   if [ -f "$file" ] && grep -qsF -- "$line" "$file"; then
     info "ok    ${file/#"$HOME"/\~} sources ours"
   else
@@ -327,73 +200,50 @@ hook() {
 # ~/.gitconfig_dotfiles.
 ensure_gitconfig() {
   local gc="$HOME/.gitconfig"
-  if [ -L "$gc" ] && { [ "$gc" -ef "$DOTFILES/gitconfig" ] || points_into_repo "$gc"; }; then
+  if [ -L "$gc" ] && { [ "$gc" -ef "$DOTFILES/gitconfig" ] || [ ! -e "$gc" ]; }; then
     rm "$gc"
     info "prune ~/.gitconfig"
   fi
   link gitconfig "$HOME/.gitconfig_dotfiles"
 
-  local include_block
-  include_block="$(cat <<'GITCFG'
-# Machine-owned Git config. `git config --global` writes here instead of into
-# the dotfiles checkout.
-[include]
-  path = ~/.gitconfig_dotfiles
-GITCFG
-)"
-
-  if [ ! -e "$gc" ]; then
-    local gc_tmp
-    gc_tmp="$(mktemp)"
-    TMP_FILES+=("$gc_tmp")
-    printf '%s\n' "$include_block" > "$gc_tmp"
-    atomic_write "$gc" "$gc_tmp"
-    chmod 644 "$gc"
-    info "set   ~/.gitconfig"
-  elif grep -qsF -- "path = ~/.gitconfig_dotfiles" "$gc"; then
+  if [ -f "$gc" ] && grep -qsF -- "path = ~/.gitconfig_dotfiles" "$gc"; then
     info "ok    ~/.gitconfig"
+    return
+  fi
+
+  local header
+  header=$'# Machine-owned Git config. `git config --global` writes here instead of into\n# the dotfiles checkout.\n[include]\n  path = ~/.gitconfig_dotfiles'
+  if [ -e "$gc" ]; then
+    (umask 077 && mkdir -p "$BACKUP")
+    cp -p "$gc" "$BACKUP/gitconfig"
+    local tmp
+    tmp="$(mktemp)"
+    { printf '%s\n\n' "$header"; cat "$gc"; } > "$tmp"
+    mv "$tmp" "$gc"
+    info "update ~/.gitconfig (previous copy in ${BACKUP/#"$HOME"/\~}/gitconfig)"
   else
-    local gc_tmp
-    backup_copy "$gc" "gitconfig"
-    gc_tmp="$(mktemp)"
-    TMP_FILES+=("$gc_tmp")
-    {
-      printf '%s\n\n' "$include_block"
-      cat "$gc"
-    } > "$gc_tmp"
-    atomic_write "$gc" "$gc_tmp"
-    info "update ~/.gitconfig (previous copy in ${BACKUP/#"$HOME"/\~}/$BACKUP_LAST_REL)"
+    printf '%s\n' "$header" > "$gc"
+    info "set   ~/.gitconfig"
   fi
 }
 
 # add_login_item <app name>: open /Applications/<app>.app at login (macOS).
 login_items=""
 login_items_loaded=0
-login_items_ok=0
 add_login_item() {
   local app="$1"
   if [ "$login_items_loaded" -eq 0 ]; then
-    if login_items="$(osascript -e 'tell application "System Events" to get the name of every login item' 2> /dev/null)"; then
-      login_items_ok=1
-    else
-      login_items=""
-      login_items_ok=0
-      info "WARN  cannot read login items (System Events denied or headless); skipping login items"
-    fi
+    login_items="$(osascript -e 'tell application "System Events" to get the name of every login item' 2> /dev/null || true)"
     login_items_loaded=1
-  fi
-  if [ "$login_items_ok" -eq 0 ]; then
-    return 0
   fi
   if [ ! -d "/Applications/$app.app" ]; then
     info "SKIP  $app at login (not installed)"
   elif [[ ", $login_items, " == *", $app, "* ]]; then
     info "ok    $app at login"
-  elif osascript -e "tell application \"System Events\" to make login item at end with properties {path:\"/Applications/$app.app\", hidden:false}" > /dev/null 2>&1; then
+  else
+    osascript -e "tell application \"System Events\" to make login item at end with properties {path:\"/Applications/$app.app\", hidden:false}" > /dev/null
     login_items="${login_items:+$login_items, }$app"
     info "set   $app at login"
-  else
-    info "WARN  failed to add $app at login"
   fi
 }
 
@@ -670,33 +520,29 @@ fi
 find_jq
 
 step "Claude Code settings"
-# Merged rather than linked: settings.json also holds private, machine-specific
-# settings and hooks other tools add. Respects CLAUDE_CONFIG_DIR.
+# Merged rather than linked: settings.json also holds private,
+# machine-specific settings and hooks other tools add. Respects CLAUDE_CONFIG_DIR.
 settings="$CLAUDE_DIR/settings.json"
 settings_label="${settings/#"$HOME"/\~}"
 if [ -z "$JQ" ]; then
   info "SKIP  jq not found"
 else
-  claude_tmp="$(mktemp)"
-  TMP_FILES+=("$claude_tmp")
-  if [ -s "$settings" ]; then
-    "$JQ" --slurpfile ours "$DOTFILES/claude/settings.json" \
-      --slurpfile retired "$DOTFILES/claude/retired.json" \
-      -f "$DOTFILES/claude/merge.jq" "$settings" > "$claude_tmp"
-  else
-    printf '{}\n' | "$JQ" --slurpfile ours "$DOTFILES/claude/settings.json" \
-      --slurpfile retired "$DOTFILES/claude/retired.json" \
-      -f "$DOTFILES/claude/merge.jq" > "$claude_tmp"
-  fi
-  if [ -s "$settings" ] && cmp -s "$claude_tmp" <("$JQ" . "$settings"); then
+  [ -s "$settings" ] || { mkdir -p "$(dirname "$settings")"; echo '{}' > "$settings"; }
+  merged="$("$JQ" --slurpfile ours "$DOTFILES/claude/settings.json" \
+    --slurpfile retired "$DOTFILES/claude/retired.json" \
+    -f "$DOTFILES/claude/merge.jq" "$settings")"
+  if [ "$merged" = "$("$JQ" . "$settings")" ]; then
     info "ok    $settings_label"
-  elif [ -s "$settings" ]; then
-    backup_copy "$settings" "claude/settings.json"
-    atomic_write "$settings" "$claude_tmp"
-    info "merge $settings_label (previous copy in ${BACKUP/#"$HOME"/\~}/$(dirname "$BACKUP_LAST_REL")/)"
   else
-    atomic_write "$settings" "$claude_tmp"
-    info "set   $settings_label"
+    if [[ "$settings" == "$HOME"/* ]]; then
+      settings_rel="${settings#"$HOME"/}"
+    else
+      settings_rel="claude/settings.json"
+    fi
+    (umask 077 && mkdir -p "$(dirname "$BACKUP/$settings_rel")")
+    cp -p "$settings" "$BACKUP/$settings_rel"
+    printf '%s\n' "$merged" > "$settings"
+    info "merge $settings_label (previous copy in ${BACKUP/#"$HOME"/\~}/$(dirname "$settings_rel")/)"
   fi
 fi
 
@@ -705,253 +551,46 @@ step "Codex settings"
 # plugins, MCP servers, and machine-specific state. Respects CODEX_HOME.
 codex_config="$CODEX_DIR/config.toml"
 codex_label="${codex_config/#"$HOME"/\~}"
-if ! find_tomllib_python; then
-  info "WARN  skipping $codex_label merge (python3 >= 3.11 with tomllib not found; leaving existing file unchanged)"
+codex_tmp="$(mktemp)"
+if [ -f "$codex_config" ]; then
+  awk -f "$DOTFILES/codex/merge.awk" "$DOTFILES/codex/config.toml" "$codex_config" > "$codex_tmp"
 else
-  codex_tmp="$(mktemp)"
-  TMP_FILES+=("$codex_tmp")
-  if [ -f "$codex_config" ]; then
-    awk -f "$DOTFILES/codex/merge.awk" "$DOTFILES/codex/config.toml" "$codex_config" > "$codex_tmp"
+  awk -f "$DOTFILES/codex/merge.awk" "$DOTFILES/codex/config.toml" /dev/null > "$codex_tmp"
+fi
+if [ -f "$codex_config" ] && cmp -s "$codex_tmp" "$codex_config"; then
+  info "ok    $codex_label"
+else
+  mkdir -p "$(dirname "$codex_config")"
+  if [ -s "$codex_config" ]; then
+    if [[ "$codex_config" == "$HOME"/* ]]; then
+      codex_rel="${codex_config#"$HOME"/}"
+    else
+      codex_rel="codex/config.toml"
+    fi
+    (umask 077 && mkdir -p "$(dirname "$BACKUP/$codex_rel")")
+    cp -p "$codex_config" "$BACKUP/$codex_rel"
+    cat "$codex_tmp" > "$codex_config"
+    info "merge $codex_label (previous copy in ${BACKUP/#"$HOME"/\~}/$(dirname "$codex_rel")/)"
   else
-    awk -f "$DOTFILES/codex/merge.awk" "$DOTFILES/codex/config.toml" /dev/null > "$codex_tmp"
-  fi
-  if ! "$TOMLLIB_PYTHON" -c 'import sys, tomllib; tomllib.loads(open(sys.argv[1], "rb").read().decode("utf-8"))' "$codex_tmp" 2> /dev/null; then
-    info "WARN  merged $codex_label failed TOML validation; leaving existing file unchanged"
-  elif [ -f "$codex_config" ] && cmp -s "$codex_tmp" "$codex_config"; then
-    info "ok    $codex_label"
-  elif [ -s "$codex_config" ]; then
-    backup_copy "$codex_config" "codex/config.toml"
-    atomic_write "$codex_config" "$codex_tmp"
-    info "merge $codex_label (previous copy in ${BACKUP/#"$HOME"/\~}/$(dirname "$BACKUP_LAST_REL")/)"
-  else
-    atomic_write "$codex_config" "$codex_tmp"
+    cat "$codex_tmp" > "$codex_config"
     info "set   $codex_label"
   fi
 fi
+rm -f "$codex_tmp"
 
 step "Git hooks"
-# Linked only once mise has installed the pinned betterleaks AND Git is >= 2.54
-# (which introduced config-based [hook "..."] entries). On older Git (e.g.
-# Debian 13's 2.47), config hooks are silently ignored, so warn instead of
-# giving false confidence.
+# Linked only once betterleaks is installed AND Git is >= 2.54 (which introduced
+# config-based [hook "..."] entries). On older Git (e.g. Debian 13's 2.47),
+# config hooks are silently ignored, so warn instead of giving false confidence.
 if ! git_version_at_least 2 54; then
   prune "$HOME/.gitconfig_betterleaks"
   git_ver="$(git --version 2> /dev/null || echo 'git not found')"
   info "WARN  ~/.gitconfig_betterleaks skipped (needs Git >= 2.54 for config hooks; found: $git_ver)"
-elif PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH" mise --cd "$HOME" which betterleaks > /dev/null 2>&1; then
+elif PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:/opt/homebrew/bin:$PATH" command -v betterleaks > /dev/null 2>&1; then
   link gitconfig_betterleaks "$HOME/.gitconfig_betterleaks"
-elif [ -e "$HOME/.gitconfig_betterleaks" ] \
-  && PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:/opt/homebrew/bin:$PATH" command -v betterleaks > /dev/null 2>&1; then
-  info "WARN  ~/.gitconfig_betterleaks kept via fallback betterleaks (run 'mise install' for pinned 1.10.1)"
 else
   prune "$HOME/.gitconfig_betterleaks"
   info "SKIP  ~/.gitconfig_betterleaks (run 'mise install' to install betterleaks, then re-run ./install.sh)"
-fi
-if [ "${DOTFILES_SKIP_LEFTHOOK_INSTALL:-0}" -eq 0 ] \
-  && [ -d "$DOTFILES/.git/hooks" ] && [ -f "$DOTFILES/lefthook.yml" ] && [ -w "$DOTFILES/.git/hooks" ]; then
-  if command -v lefthook > /dev/null 2>&1; then
-    if (cd "$DOTFILES" && lefthook install > /dev/null 2>&1); then
-      info "ok    dotfiles lefthook hooks"
-    else
-      info "WARN  lefthook install failed in $DOTFILES"
-    fi
-  else
-    info "SKIP  dotfiles lefthook hooks (lefthook not installed)"
-  fi
-fi
-
-if [ "$OS" = Darwin ]; then
-
-  step "Keyboard and desktops"
-  # F1-F4, F9 and F10 switch to desktops 1-6 (make seven in Mission Control),
-  # F12 opens Mission Control and F7 the app's windows. Off: Spotlight (leaves
-  # Cmd-Space for Raycast), Ctrl-Space for input sources and Ctrl-Left/Right
-  # between desktops.
-  # Columns: shortcut id, character, key code, modifiers, enabled.
-  before="$(defaults export com.apple.symbolichotkeys - 2> /dev/null || true)"
-  while read -r id char key mods on _; do
-    defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add "$id" \
-      "<dict><key>enabled</key><$on/><key>value</key><dict><key>parameters</key><array><integer>$char</integer><integer>$key</integer><integer>$mods</integer></array><key>type</key><string>standard</string></dict></dict>" 2> /dev/null || true
-  done <<'KEYS'
-118 65535 122 8388608 true    Desktop 1: F1
-119 65535 120 8388608 true    Desktop 2: F2
-120 65535 99  8388608 true    Desktop 3: F3
-121 65535 118 8388608 true    Desktop 4: F4
-122 65535 101 8388608 true    Desktop 5: F9
-123 65535 109 8388608 true    Desktop 6: F10
-32  65535 111 8388608 true    Mission Control: F12
-34  65535 111 8519680 true    Mission Control, slow: Shift-F12
-33  65535 98  8388608 true    Application windows: F7
-35  65535 98  8519680 true    Application windows, slow: Shift-F7
-64  65535 49  1048576 false   Show Spotlight search: Cmd-Space
-60  32    49  262144  false   Previous input source: Ctrl-Space
-61  32    49  786432  false   Next input source: Ctrl-Option-Space
-79  65535 123 8650752 false   Move left a space: Ctrl-Left
-80  65535 123 8781824 false   (Shift variant)
-81  65535 124 8650752 false   Move right a space: Ctrl-Right
-82  65535 124 8781824 false   (Shift variant)
-KEYS
-  keys=ok
-  after="$(defaults export com.apple.symbolichotkeys - 2> /dev/null || true)"
-  [ "$before" = "$after" ] || keys="set"
-  # F1-F12 act as function keys; the media keys need fn.
-  if [ "$(defaults read -g com.apple.keyboard.fnState 2> /dev/null || true)" != 1 ]; then
-    defaults write -g com.apple.keyboard.fnState -bool true 2> /dev/null && keys="set" || true
-  fi
-  if [ "$keys" = set ]; then
-    /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u 2> /dev/null || info "WARN  activateSettings failed (changes apply on next login)"
-  fi
-  info "$keys   keyboard shortcuts"
-
-  # Raycast on Cmd-Space (Spotlight's shortcut is disabled above).
-  raycast=ok
-  if [ "$(defaults read com.raycast.macos raycastGlobalHotkey 2> /dev/null || true)" != "Command-49" ]; then
-    raycast_running=0
-    if pgrep -xq Raycast; then
-      raycast_running=1
-      killall Raycast 2> /dev/null || true
-      for _ in 1 2 3 4 5 6 7 8 9 10; do
-        pgrep -xq Raycast || break
-        sleep 0.2
-      done
-    fi
-    defaults write com.raycast.macos raycastGlobalHotkey -string "Command-49" 2> /dev/null || true
-    if [ "$raycast_running" -eq 1 ]; then
-      open -ga Raycast 2> /dev/null || true
-    fi
-    raycast="set"
-  fi
-  info "$raycast   Raycast hotkey"
-
-  # Caps Lock as Control on every keyboard, persisted across logins.
-  caps_label="com.local.capslock-control"
-  caps_plist="$HOME/Library/LaunchAgents/$caps_label.plist"
-  caps_content="$(cat <<'PLIST'
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>Label</key>
-  <string>com.local.capslock-control</string>
-  <key>ProgramArguments</key>
-  <array>
-    <string>/usr/bin/hidutil</string>
-    <string>property</string>
-    <string>--set</string>
-    <string>{"UserKeyMapping":[{"HIDKeyboardModifierMappingSrc":0x700000039,"HIDKeyboardModifierMappingDst":0x7000000E0}]}</string>
-  </array>
-  <key>RunAtLoad</key>
-  <true/>
-</dict>
-</plist>
-PLIST
-)"
-  caps=ok
-  if [ ! -f "$caps_plist" ] || [ "$(cat "$caps_plist")" != "$caps_content" ]; then
-    mkdir -p "$(dirname "$caps_plist")"
-    printf '%s\n' "$caps_content" > "$caps_plist"
-    launchctl bootout "gui/$(id -u)/$caps_label" 2> /dev/null || true
-    if launchctl bootstrap "gui/$(id -u)" "$caps_plist" 2> /dev/null; then
-      caps="set"
-    else
-      caps="warn"
-      info "WARN  launchctl bootstrap failed for $caps_label (headless or no GUI session)"
-    fi
-  elif ! launchctl print "gui/$(id -u)/$caps_label" > /dev/null 2>&1; then
-    if launchctl bootstrap "gui/$(id -u)" "$caps_plist" 2> /dev/null; then
-      caps="set"
-    else
-      caps="warn"
-      info "WARN  launchctl bootstrap failed for $caps_label (headless or no GUI session)"
-    fi
-  fi
-  info "$caps   Caps Lock as Control"
-
-  # Dock hidden; desktops keep their order, so each F-key stays on its desktop.
-  dock=ok
-  [ "$(defaults read com.apple.dock autohide 2> /dev/null || true)" = 1 ] || { defaults write com.apple.dock autohide -bool true 2> /dev/null && dock="set" || true; }
-  [ "$(defaults read com.apple.dock mru-spaces 2> /dev/null || true)" = 0 ] || { defaults write com.apple.dock mru-spaces -bool false 2> /dev/null && dock="set" || true; }
-  [ "$dock" = ok ] || killall Dock 2> /dev/null || true
-  info "$dock   Dock"
-
-  # Black desktop with nothing on it: no icons or widgets, clicking it doesn't
-  # sweep the windows aside, and screenshots go to Downloads instead.
-  desk=ok
-  wm=com.apple.WindowManager
-  [ "$(defaults read $wm StandardHideDesktopIcons 2> /dev/null || true)" = 1 ] || { defaults write $wm StandardHideDesktopIcons -bool true 2> /dev/null && desk="set" || true; }
-  [ "$(defaults read $wm StandardHideWidgets 2> /dev/null || true)" = 1 ] || { defaults write $wm StandardHideWidgets -bool true 2> /dev/null && desk="set" || true; }
-  [ "$(defaults read $wm EnableStandardClickToShowDesktop 2> /dev/null || true)" = 0 ] || { defaults write $wm EnableStandardClickToShowDesktop -bool false 2> /dev/null && desk="set" || true; }
-  [ "$desk" = ok ] || killall WindowManager 2> /dev/null || true
-  if [ "$(defaults read com.apple.screencapture location 2> /dev/null || true)" != "$HOME/Downloads" ]; then
-    defaults write com.apple.screencapture location "$HOME/Downloads" 2> /dev/null || true
-    killall SystemUIServer 2> /dev/null || true
-    desk="set"
-  fi
-  # Sets the current desktop of each display; other desktops keep theirs.
-  black="/System/Library/Desktop Pictures/Solid Colors/Black.png"
-  if pics="$(osascript -e 'tell application "System Events" to get picture of every desktop' 2> /dev/null)"; then
-    pics="${pics//"$black"/}"
-    if [ -f "$black" ] && [ -n "${pics//, /}" ]; then
-      if osascript -e "tell application \"System Events\" to tell every desktop to set picture to \"$black\"" > /dev/null 2>&1; then
-        desk="set"
-      else
-        info "WARN  could not set desktop picture (System Events denied or headless)"
-      fi
-    fi
-  fi
-  info "$desk   Desktop"
-
-  step "Login items"
-  add_login_item "CodexBar"
-  add_login_item "Raycast"
-fi
-
-if [ "$DO_MAIN" -eq 1 ] && [ "$OS" != Darwin ]; then
-  info "--main is macOS only; skipping."
-elif [ "$DO_MAIN" -eq 1 ]; then
-  step "Main Mac"
-  # Assign apps to Desktops 1-6 by looking up this Mac's Space UUIDs dynamically.
-  # Bundle IDs in com.apple.spaces app-bindings must be lowercase.
-  if [ -z "$JQ" ]; then
-    info "SKIP  desktop app assignments (jq not found)"
-  else
-    spaces_json="$(defaults export com.apple.spaces - 2> /dev/null | plutil -convert json -o - - 2> /dev/null || echo '{}')"
-    spaces=()
-    while IFS= read -r uuid; do
-      [ -n "$uuid" ] && spaces+=("$uuid")
-    done < <(printf '%s\n' "$spaces_json" | "$JQ" -r '([(.SpacesDisplayConfiguration."Management Data".Monitors // [])[] | select(."Display Identifier" == "Main" and (.Spaces | type == "array"))] + [(.SpacesDisplayConfiguration."Management Data".Monitors // [])[] | select(.Spaces | type == "array")])[0].Spaces // [] | map(select(.type == 0) | .uuid) | .[]')
-
-    if [ "${#spaces[@]}" -lt 6 ]; then
-      info "SKIP  desktop app assignments (found ${#spaces[@]} desktops, need at least 6 in Mission Control)"
-    else
-      assigned=ok
-      while IFS='|' read -r desk bundle _; do
-        target="${spaces[$((desk - 1))]}"
-        # shellcheck disable=SC2016
-        current="$(printf '%s\n' "$spaces_json" | "$JQ" -r --arg id "$bundle" '."app-bindings"[$id] // ""')"
-        if [ "$current" != "$target" ]; then
-          defaults write com.apple.spaces app-bindings -dict-add "$bundle" "$target"
-          assigned="set"
-        fi
-      done <<'MAIN_APPS'
-1|com.microsoft.word|Microsoft Word
-2|com.tinyspeck.slackmacgap|Slack
-3|org.mozilla.firefox|Firefox
-3|com.google.chrome|Google Chrome
-4|com.superlogical.rex|Rex
-5|md.obsidian|Obsidian
-6|com.anthropic.claudefordesktop|Claude
-MAIN_APPS
-      [ "$assigned" = ok ] || killall Dock 2> /dev/null || true
-      info "$assigned   desktop app assignments"
-    fi
-  fi
-
-  # BetterSnapTool is a Mac App Store app used only on the main Mac.
-  add_login_item "BetterSnapTool"
-  for app in "Microsoft Word" "Slack" "Firefox" "Google Chrome" "Rex" "Obsidian" "Claude"; do
-    add_login_item "$app"
-  done
 fi
 
 if [ "$DO_EXTRAS" -eq 1 ]; then
@@ -1067,8 +706,190 @@ if [ "$DO_EXTRAS" -eq 1 ]; then
   fi
 fi
 
+if [ "$OS" = Darwin ]; then
+
+  step "Keyboard and desktops"
+  # F1-F4, F9 and F10 switch to desktops 1-6 (make seven in Mission Control),
+  # F12 opens Mission Control and F7 the app's windows. Off: Spotlight (leaves
+  # Cmd-Space for Raycast), Ctrl-Space for input sources and Ctrl-Left/Right
+  # between desktops.
+  # Columns: shortcut id, character, key code, modifiers, enabled.
+  before="$(defaults export com.apple.symbolichotkeys - 2> /dev/null || true)"
+  while read -r id char key mods on _; do
+    defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add "$id" \
+      "<dict><key>enabled</key><$on/><key>value</key><dict><key>parameters</key><array><integer>$char</integer><integer>$key</integer><integer>$mods</integer></array><key>type</key><string>standard</string></dict></dict>"
+  done <<'KEYS'
+118 65535 122 8388608 true    Desktop 1: F1
+119 65535 120 8388608 true    Desktop 2: F2
+120 65535 99  8388608 true    Desktop 3: F3
+121 65535 118 8388608 true    Desktop 4: F4
+122 65535 101 8388608 true    Desktop 5: F9
+123 65535 109 8388608 true    Desktop 6: F10
+32  65535 111 8388608 true    Mission Control: F12
+34  65535 111 8519680 true    Mission Control, slow: Shift-F12
+33  65535 98  8388608 true    Application windows: F7
+35  65535 98  8519680 true    Application windows, slow: Shift-F7
+64  65535 49  1048576 false   Show Spotlight search: Cmd-Space
+60  32    49  262144  false   Previous input source: Ctrl-Space
+61  32    49  786432  false   Next input source: Ctrl-Option-Space
+79  65535 123 8650752 false   Move left a space: Ctrl-Left
+80  65535 123 8781824 false   (Shift variant)
+81  65535 124 8650752 false   Move right a space: Ctrl-Right
+82  65535 124 8781824 false   (Shift variant)
+KEYS
+  keys=ok
+  [ "$before" = "$(defaults export com.apple.symbolichotkeys -)" ] || keys="set"
+  # F1-F12 act as function keys; the media keys need fn.
+  if [ "$(defaults read -g com.apple.keyboard.fnState 2> /dev/null)" != 1 ]; then
+    defaults write -g com.apple.keyboard.fnState -bool true
+    keys="set"
+  fi
+  if [ "$keys" = set ]; then
+    /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
+  fi
+  info "$keys   keyboard shortcuts"
+
+  # Raycast on Cmd-Space (Spotlight's shortcut is disabled above).
+  raycast=ok
+  if [ "$(defaults read com.raycast.macos raycastGlobalHotkey 2> /dev/null)" != "Command-49" ]; then
+    raycast_running=0
+    if pgrep -xq Raycast; then
+      raycast_running=1
+      killall Raycast 2> /dev/null || true
+      for _ in 1 2 3 4 5 6 7 8 9 10; do
+        pgrep -xq Raycast || break
+        sleep 0.2
+      done
+    fi
+    defaults write com.raycast.macos raycastGlobalHotkey -string "Command-49"
+    if [ "$raycast_running" -eq 1 ]; then
+      open -ga Raycast
+    fi
+    raycast="set"
+  fi
+  info "$raycast   Raycast hotkey"
+
+  # Caps Lock as Control on every keyboard, persisted across logins.
+  caps_label="com.local.capslock-control"
+  caps_plist="$HOME/Library/LaunchAgents/$caps_label.plist"
+  caps_content="$(cat <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.local.capslock-control</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/hidutil</string>
+    <string>property</string>
+    <string>--set</string>
+    <string>{"UserKeyMapping":[{"HIDKeyboardModifierMappingSrc":0x700000039,"HIDKeyboardModifierMappingDst":0x7000000E0}]}</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+</dict>
+</plist>
+PLIST
+)"
+  caps=ok
+  if [ ! -f "$caps_plist" ] || [ "$(cat "$caps_plist")" != "$caps_content" ]; then
+    mkdir -p "$(dirname "$caps_plist")"
+    printf '%s\n' "$caps_content" > "$caps_plist"
+    launchctl bootout "gui/$(id -u)/$caps_label" 2> /dev/null || true
+    launchctl bootstrap "gui/$(id -u)" "$caps_plist"
+    caps="set"
+  elif ! launchctl print "gui/$(id -u)/$caps_label" > /dev/null 2>&1; then
+    launchctl bootstrap "gui/$(id -u)" "$caps_plist"
+    caps="set"
+  fi
+  info "$caps   Caps Lock as Control"
+
+  # Dock hidden; desktops keep their order, so each F-key stays on its desktop.
+  dock=ok
+  [ "$(defaults read com.apple.dock autohide 2> /dev/null)" = 1 ] || { defaults write com.apple.dock autohide -bool true; dock="set"; }
+  [ "$(defaults read com.apple.dock mru-spaces 2> /dev/null)" = 0 ] || { defaults write com.apple.dock mru-spaces -bool false; dock="set"; }
+  [ "$dock" = ok ] || killall Dock
+  info "$dock   Dock"
+
+  # Black desktop with nothing on it: no icons or widgets, clicking it doesn't
+  # sweep the windows aside, and screenshots go to Downloads instead.
+  desk=ok
+  wm=com.apple.WindowManager
+  [ "$(defaults read $wm StandardHideDesktopIcons 2> /dev/null)" = 1 ] || { defaults write $wm StandardHideDesktopIcons -bool true; desk="set"; }
+  [ "$(defaults read $wm StandardHideWidgets 2> /dev/null)" = 1 ] || { defaults write $wm StandardHideWidgets -bool true; desk="set"; }
+  [ "$(defaults read $wm EnableStandardClickToShowDesktop 2> /dev/null)" = 0 ] || { defaults write $wm EnableStandardClickToShowDesktop -bool false; desk="set"; }
+  [ "$desk" = ok ] || killall WindowManager
+  if [ "$(defaults read com.apple.screencapture location 2> /dev/null)" != "$HOME/Downloads" ]; then
+    defaults write com.apple.screencapture location "$HOME/Downloads"
+    killall SystemUIServer
+    desk="set"
+  fi
+  # Sets the current desktop of each display; other desktops keep theirs.
+  black="/System/Library/Desktop Pictures/Solid Colors/Black.png"
+  pics="$(osascript -e 'tell application "System Events" to get picture of every desktop' 2> /dev/null || true)"
+  pics="${pics//"$black"/}"
+  if [ -f "$black" ] && [ -n "${pics//, /}" ]; then
+    osascript -e "tell application \"System Events\" to tell every desktop to set picture to \"$black\"" > /dev/null
+    desk="set"
+  fi
+  info "$desk   Desktop"
+
+  step "Login items"
+  add_login_item "CodexBar"
+  add_login_item "Raycast"
+fi
+
+if [ "$DO_MAIN" -eq 1 ] && [ "$OS" != Darwin ]; then
+  info "--main is macOS only; skipping."
+elif [ "$DO_MAIN" -eq 1 ]; then
+  step "Main Mac"
+  # Assign apps to Desktops 1-6 by looking up this Mac's Space UUIDs dynamically.
+  # Bundle IDs in com.apple.spaces app-bindings must be lowercase.
+  if [ -z "$JQ" ]; then
+    info "SKIP  desktop app assignments (jq not found)"
+  else
+    spaces_json="$(defaults export com.apple.spaces - 2> /dev/null | plutil -convert json -o - - 2> /dev/null || echo '{}')"
+    spaces=()
+    while IFS= read -r uuid; do
+      [ -n "$uuid" ] && spaces+=("$uuid")
+    done < <(printf '%s\n' "$spaces_json" | "$JQ" -r '([(.SpacesDisplayConfiguration."Management Data".Monitors // [])[] | select(."Display Identifier" == "Main" and (.Spaces | type == "array"))] + [(.SpacesDisplayConfiguration."Management Data".Monitors // [])[] | select(.Spaces | type == "array")])[0].Spaces // [] | map(select(.type == 0) | .uuid) | .[]')
+
+    if [ "${#spaces[@]}" -lt 6 ]; then
+      info "SKIP  desktop app assignments (found ${#spaces[@]} desktops, need at least 6 in Mission Control)"
+    else
+      assigned=ok
+      while IFS='|' read -r desk bundle _; do
+        target="${spaces[$((desk - 1))]}"
+        # shellcheck disable=SC2016
+        current="$(printf '%s\n' "$spaces_json" | "$JQ" -r --arg id "$bundle" '."app-bindings"[$id] // ""')"
+        if [ "$current" != "$target" ]; then
+          defaults write com.apple.spaces app-bindings -dict-add "$bundle" "$target"
+          assigned="set"
+        fi
+      done <<'MAIN_APPS'
+1|com.microsoft.word|Microsoft Word
+2|com.tinyspeck.slackmacgap|Slack
+3|org.mozilla.firefox|Firefox
+3|com.google.chrome|Google Chrome
+4|com.superlogical.rex|Rex
+5|md.obsidian|Obsidian
+6|com.anthropic.claudefordesktop|Claude
+MAIN_APPS
+      [ "$assigned" = ok ] || killall Dock
+      info "$assigned   desktop app assignments"
+    fi
+  fi
+
+  # BetterSnapTool is a Mac App Store app used only on the main Mac.
+  add_login_item "BetterSnapTool"
+  for app in "Microsoft Word" "Slack" "Firefox" "Google Chrome" "Rex" "Obsidian" "Claude"; do
+    add_login_item "$app"
+  done
+fi
+
 step "Done"
-[ -n "$BACKUP" ] && [ -d "$BACKUP" ] && info "Replaced files are in ${BACKUP/#"$HOME"/\~}/"
+[ -d "$BACKUP" ] && info "Replaced files are in ${BACKUP/#"$HOME"/\~}/"
 case "$PLATFORM" in
   macos)
     cat <<'NEXT'

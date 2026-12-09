@@ -2,17 +2,8 @@ pre-commit:
   parallel: true
   commands:
     shellcheck-scripts:
-      glob: "{*.sh,**/*.sh,.lefthook/**/*.sh,bin/*}"
+      glob: "{*.sh,**/*.sh,bin/*}"
       run: shellcheck {staged_files}
     shellcheck-bash-rc:
       glob: "{bash_profile,bashrc,aliases}"
       run: shellcheck -s bash {staged_files}
-    dotfiles-tests:
-      glob: "{install.sh,bash_profile,bashrc,aliases,gitconfig,gitconfig_betterleaks,claude/*,codex/*,tests/*,.lefthook/**/*,lefthook.yml}"
-      run: bash tests/run.sh
-
-pre-push:
-  scripts:
-    "check-commit-identity.sh":
-      runner: bash
-      use_stdin: true

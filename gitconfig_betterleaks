@@ -11,4 +11,4 @@
 #   git diff --cached --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ | betterleaks stdin --git-diff --redact --verbose
 [hook "betterleaks"]
   event = pre-commit
-  command = "sh -c 'bin=$(PATH=\"$HOME/.local/bin:/opt/homebrew/bin:$PATH\" mise --cd \"$HOME\" which betterleaks 2> /dev/null) || bin=$(PATH=\"$HOME/.local/share/mise/shims:$HOME/.local/bin:/opt/homebrew/bin:$PATH\" command -v betterleaks) || { echo \"betterleaks not found; run mise install\" >&2; exit 1; }; exec \"$bin\" git --pre-commit --redact --staged --no-banner --log-level warn --verbose'"
+  command = PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:/opt/homebrew/bin:$PATH" betterleaks git --pre-commit --redact --staged --no-banner --log-level warn --verbose

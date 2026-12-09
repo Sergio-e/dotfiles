@@ -10,15 +10,7 @@
 # shells: paths, settings, private account selectors and mise's shims.
 # Completion, key bindings, history and the prompt load below it.
 
-_dotfiles_src="${BASH_SOURCE[0]}"
-while [ -L "$_dotfiles_src" ]; do
-  _dotfiles_link="$(readlink "$_dotfiles_src")"
-  if [[ "$_dotfiles_link" == /* ]]; then
-    _dotfiles_src="$_dotfiles_link"
-  else
-    _dotfiles_src="${_dotfiles_src%/*}/$_dotfiles_link"
-  fi
-done
+_dotfiles_src="$(readlink -f "${BASH_SOURCE[0]}" 2> /dev/null || printf '%s' "${BASH_SOURCE[0]}")"
 if [[ "$_dotfiles_src" == */* ]]; then
   _dotfiles_bin="${_dotfiles_src%/*}/bin"
 else
@@ -26,7 +18,7 @@ else
 fi
 [[ ":$PATH:" == *":$_dotfiles_bin:"* ]] || export PATH="$_dotfiles_bin:$PATH"
 [[ ":$PATH:" == *":$HOME/.local/bin:"* ]] || export PATH="$PATH:$HOME/.local/bin"
-unset _dotfiles_src _dotfiles_link _dotfiles_bin
+unset _dotfiles_src _dotfiles_bin
 
 # Ensure Homebrew is on PATH for macOS non-login shells launched without it.
 [ -z "${HOMEBREW_PREFIX:-}" ] && [ -x /opt/homebrew/bin/brew ] && eval "$(/opt/homebrew/bin/brew shellenv)"
