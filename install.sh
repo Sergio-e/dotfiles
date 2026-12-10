@@ -36,6 +36,7 @@ case "$OS" in
 esac
 CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 CODEX_DIR="${CODEX_HOME:-$HOME/.codex}"
+PI_DIR="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
 REX_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/rex"
 JQ=""
 find_jq() {
@@ -266,6 +267,17 @@ hook() {
   fi
 }
 
+# link_agent_rules <file>: link agents/rules.md as an agent's global rules
+# file, unless the machine already keeps rules of its own there.
+link_agent_rules() {
+  local file="$1"
+  if { [ -L "$file" ] || [ -s "$file" ]; } && [ ! "$file" -ef "$DOTFILES/agents/rules.md" ]; then
+    info "SKIP  ${file/#"$HOME"/\~} (has rules of its own; add agents/rules.md to it by hand)"
+    return
+  fi
+  link agents/rules.md "$file"
+}
+
 # ensure_gitconfig: keep ~/.gitconfig machine-owned so `git config --global`
 # never writes into the public dotfiles checkout. Shared defaults (which include
 # ~/.gitconfig_betterleaks and ~/.gitconfig_local in order) live at
@@ -393,6 +405,11 @@ for skill in "$DOTFILES"/agents/skills/*/; do
   link "agents/skills/$skill" "$CLAUDE_DIR/skills/$skill"
   link "agents/skills/$skill" "$HOME/.gemini/config/skills/$skill"
 done
+# One set of global rules, under the name each agent reads.
+link_agent_rules "$CLAUDE_DIR/CLAUDE.md"
+link_agent_rules "$CODEX_DIR/AGENTS.md"
+link_agent_rules "$HOME/.gemini/GEMINI.md"
+link_agent_rules "$PI_DIR/AGENTS.md"
 prune "$HOME/.fzf.bash"
 prune "$HOME/.git_template"
 prune "$HOME/.gitconfig_macos"
