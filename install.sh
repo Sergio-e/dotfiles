@@ -393,6 +393,10 @@ for skill in "$DOTFILES"/agents/skills/*/; do
   link "agents/skills/$skill" "$CLAUDE_DIR/skills/$skill"
   link "agents/skills/$skill" "$HOME/.gemini/config/skills/$skill"
 done
+# One set of global rules, under the name each agent reads.
+link agents/rules.md          "$CLAUDE_DIR/CLAUDE.md"
+link agents/rules.md          "$CODEX_DIR/AGENTS.md"
+link agents/rules.md          "$HOME/.gemini/GEMINI.md"
 prune "$HOME/.fzf.bash"
 prune "$HOME/.git_template"
 prune "$HOME/.gitconfig_macos"
