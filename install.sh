@@ -600,8 +600,9 @@ elif [ "$DO_PACKAGES" -eq 1 ] && [ "$PLATFORM" = debian ]; then
   # Prebuilt Linux leaf dynamically links libasound (libasound2t64 on Debian 13+,
   # libasound2 on Debian 12). Resolve after refreshing APT lists if needed so
   # empty lists never fall back to the virtual libasound2 package on Debian 13+.
+  # Yazi needs file(1) to match MIME rules and 7-Zip for archives.
   install_extra_apt() {
-    local pkgs=(btop shellcheck)
+    local pkgs=(btop shellcheck file 7zip)
     if ! apt_installed libasound2t64 && ! apt_installed libasound2; then
       if ! apt-cache show libasound2t64 > /dev/null 2>&1 && [ "$APT_UPDATED" -eq 0 ]; then
         as_root apt-get update
@@ -766,7 +767,10 @@ fi
 if [ "$DO_PACKAGES" -eq 1 ]; then
   step "Yazi packages"
   if PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:/opt/homebrew/bin:$PATH" command -v ya > /dev/null 2>&1; then
-    PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:/opt/homebrew/bin:$PATH" ya pkg install
+    # --discard: package.toml pins a hash per plugin, so after a pin changes
+    # (an upgrade pulled from another machine) a plain install refuses to
+    # replace the older copy already here and exits 1.
+    PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:/opt/homebrew/bin:$PATH" ya pkg install --discard
   else
     info "SKIP  ya not found"
   fi
