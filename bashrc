@@ -93,8 +93,42 @@ if ! declare -F _mise_hook > /dev/null && command -v mise > /dev/null; then
   eval "$(mise activate bash)"
 fi
 command -v bat > /dev/null && export MANPAGER="sh -c 'col -bx | bat -l man -p'"
-if ! declare -F __fzf_cd__ > /dev/null && command -v fzf > /dev/null; then
-  eval "$(fzf --bash)"
+# fzf: config file, fd-backed search (respects .gitignore), and bat/eza previews.
+# Omarchy runs `eval "$(fzf --bash)"` before sourcing this file; all variables
+# and _fzf_* hooks below are read at invocation time so they apply everywhere.
+if command -v fzf > /dev/null; then
+  [ -r "$HOME/.config/fzf/fzfrc" ] && export FZF_DEFAULT_OPTS_FILE="$HOME/.config/fzf/fzfrc"
+  if command -v fd > /dev/null; then
+    export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
+    export FZF_CTRL_T_COMMAND='fd --hidden --follow --exclude .git'
+    export FZF_ALT_C_COMMAND='fd --type d --hidden --follow --exclude .git'
+    _fzf_compgen_path() {
+      fd --hidden --follow --exclude .git . "$1"
+    }
+    _fzf_compgen_dir() {
+      fd --type d --hidden --follow --exclude .git . "$1"
+    }
+  fi
+  if [ -x "$HOME/.config/fzf/preview.sh" ]; then
+    export FZF_CTRL_T_OPTS="--preview '\"$HOME/.config/fzf/preview.sh\" {}'"
+    export FZF_ALT_C_OPTS="--preview '\"$HOME/.config/fzf/preview.sh\" {}'"
+    export _ZO_FZF_OPTS="--exact --no-sort --keep-right --tabstop=1 --exit-0 --bind=ctrl-z:ignore,btab:up,tab:down --preview '\"$HOME/.config/fzf/preview.sh\" {2}'"
+    _fzf_comprun() {
+      local command=$1
+      shift
+      case "$command" in
+        export|unset|printenv) fzf --preview 'printenv {}' "$@" ;;
+        ssh)                   fzf --preview 'ssh -G {} | awk "/^(hostname|user|port|identityfile) /"' "$@" ;;
+        kill|unalias)          fzf "$@" ;;
+        *)                     fzf --preview "\"$HOME/.config/fzf/preview.sh\" {}" "$@" ;;
+      esac
+    }
+  fi
+  if ! declare -F __fzf_cd__ > /dev/null; then
+    eval "$(fzf --bash)"
+  fi
+  # Alias Alt-C (`\ec`, directory cd picker) to Ctrl-G for keyboards without Alt.
+  bind -m emacs-standard '"\C-g": "\ec"'
 fi
 if ! declare -F __zoxide_z > /dev/null && command -v zoxide > /dev/null; then
   eval "$(zoxide init bash)"

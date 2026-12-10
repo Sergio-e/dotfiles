@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+#
+# Interactive file finder: fd + fzf + preview.
+# Enter opens selected file(s) in Vim; ctrl-o views in bat; ctrl-y copies path(s).
+
+set -euo pipefail
+
+for cmd in fzf fd; do
+  if ! command -v "$cmd" > /dev/null 2>&1; then
+    printf 'ff: %s not found\n' "$cmd" >&2
+    exit 1
+  fi
+done
+
+dotfiles="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+preview="$HOME/.config/fzf/preview.sh"
+[ -x "$preview" ] || preview="$dotfiles/config/fzf/preview.sh"
+
+bat_cmd=""
+if command -v bat > /dev/null 2>&1; then
+  bat_cmd="bat"
+elif command -v batcat > /dev/null 2>&1; then
+  bat_cmd="batcat"
+fi
+
+extra_binds=()
+header='enter: vim · ctrl-y: copy · ctrl-/: preview'
+if [ -n "$bat_cmd" ]; then
+  extra_binds+=(--bind="ctrl-o:become($bat_cmd --paging=always {+})")
+  header='enter: vim · ctrl-o: bat · ctrl-y: copy · ctrl-/: preview'
+fi
+
+FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git' \
+  exec fzf \
+    --multi \
+    --height=100% \
+    --scheme=path \
+    --query="${*:-}" \
+    --prompt='files> ' \
+    --ghost='Type to filter files...' \
+    --header="$header" \
+    --preview="\"$preview\" {}" \
+    --preview-window='right,60%,<60(down,55%)' \
+    --bind="enter:become(${EDITOR:-vim} {+})" \
+    "${extra_binds[@]}"
