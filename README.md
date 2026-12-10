@@ -65,13 +65,13 @@ Same clone, then:
 - **Extra CLI tools** (`yazi`, `yq`, `leaf`, `ast-grep`, `lefthook`, `worktrunk`, `btop`, `shellcheck`)
 - **Claude Code sandbox deps** (`bubblewrap`, `socat`)
 
-Debian VMs use Rex only (no `tmux`, `tpm`, or `herdr`) and leave coding agents to manual install when needed.
+Debian VMs use Rex only (no `tmux`, `tpm`, or `herdr`) and leave coding agents other than fx to manual install when needed.
 
 Then, in a new terminal:
 
 1. Plugins: `:PlugInstall` in Vim
 2. Git name and email in `~/.gitconfig_local`
-3. Install coding agents manually on VMs that need them
+3. Install other coding agents manually on VMs that need them
 
 ## Dev machines
 
@@ -86,6 +86,8 @@ No prompts, no sudo, no system packages. It links the dotfiles, puts [mise](http
 Then, once: Git name and email in `~/.gitconfig_local`, unless the machine sets them.
 
 ## Tools
+
+On macOS, Omarchy, and Debian, `./install.sh --packages` (also `--all`) installs [Vercel's fx coding agent](https://github.com/vercel-labs/fx) into `~/.local/bin`. `--devbox` installs it there too. Open a new shell, then run `fx` to sign in. fx manages its own updates.
 
 - **Shell:** [Bash](https://www.gnu.org/software/bash/), [bash-completion](https://github.com/scop/bash-completion), [Starship](https://starship.rs), [zoxide](https://github.com/ajeetdsouza/zoxide), [Atuin](https://atuin.sh), [ShellCheck](https://www.shellcheck.net)
 - **Search and files:** [ripgrep](https://github.com/BurntSushi/ripgrep), [fd](https://github.com/sharkdp/fd), [fzf](https://github.com/junegunn/fzf), [eza](https://github.com/eza-community/eza), [Yazi](https://yazi-rs.github.io), [7-Zip](https://www.7-zip.org), [bat](https://github.com/sharkdp/bat), [leaf](https://github.com/DeepanshuMishraa/leaf), [jq](https://jqlang.github.io/jq/), [yq](https://mikefarah.gitbook.io/yq/), [ast-grep](https://ast-grep.github.io)
