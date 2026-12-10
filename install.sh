@@ -267,44 +267,15 @@ hook() {
   fi
 }
 
-# ensure_agent_rules <file>: keep an agent's global rules file machine-owned,
-# with agents/rules.md copied in between two marker lines. Local rules around
-# the markers stay as they are, and tools that write to the file never edit
-# the dotfiles checkout. Re-running refreshes the copy.
-ensure_agent_rules() {
-  local file="$1" label="${1/#"$HOME"/\~}" input="$1" tmp
-  local start='<!-- dotfiles: begin (copied from agents/rules.md by install.sh) -->'
-  local stop='<!-- dotfiles: end -->'
-  # Never write through a symlink pointing back into this repo (an earlier link).
-  prune "$file"
-  [ -f "$file" ] || input=/dev/null
-  tmp="$(mktemp)"
-  if ! awk -v start="$start" -v stop="$stop" -v rules="$DOTFILES/agents/rules.md" '
-    function block(   line) {
-      print start
-      while ((getline line < rules) > 0) print line
-      close(rules)
-      print stop
-      done = 1
-    }
-    $0 == start { if (!done) block(); skip = 1; next }
-    skip { if ($0 == stop) skip = 0; next }
-    { print; last = $0 }
-    END {
-      if (skip) exit 1
-      if (!done) { if (NR && last != "") print ""; block() }
-    }
-  ' "$input" > "$tmp"; then
-    info "SKIP  $label (its dotfiles block has no end line; fix it by hand)"
-  elif [ -f "$file" ] && cmp -s "$tmp" "$file"; then
-    info "ok    $label"
-  else
-    mkdir -p "$(dirname "$file")"
-    # Written in place: a symlink of the machine's own keeps pointing where it did.
-    cat "$tmp" > "$file"
-    info "set   $label"
+# link_agent_rules <file>: link agents/rules.md as an agent's global rules
+# file, unless the machine already keeps rules of its own there.
+link_agent_rules() {
+  local file="$1"
+  if { [ -L "$file" ] || [ -s "$file" ]; } && [ ! "$file" -ef "$DOTFILES/agents/rules.md" ]; then
+    info "SKIP  ${file/#"$HOME"/\~} (has rules of its own; add agents/rules.md to it by hand)"
+    return
   fi
-  rm -f "$tmp"
+  link agents/rules.md "$file"
 }
 
 # ensure_gitconfig: keep ~/.gitconfig machine-owned so `git config --global`
@@ -434,11 +405,11 @@ for skill in "$DOTFILES"/agents/skills/*/; do
   link "agents/skills/$skill" "$CLAUDE_DIR/skills/$skill"
   link "agents/skills/$skill" "$HOME/.gemini/config/skills/$skill"
 done
-# One set of global rules, copied into the file each agent reads.
-ensure_agent_rules "$CLAUDE_DIR/CLAUDE.md"
-ensure_agent_rules "$CODEX_DIR/AGENTS.md"
-ensure_agent_rules "$HOME/.gemini/GEMINI.md"
-ensure_agent_rules "$PI_DIR/AGENTS.md"
+# One set of global rules, under the name each agent reads.
+link_agent_rules "$CLAUDE_DIR/CLAUDE.md"
+link_agent_rules "$CODEX_DIR/AGENTS.md"
+link_agent_rules "$HOME/.gemini/GEMINI.md"
+link_agent_rules "$PI_DIR/AGENTS.md"
 prune "$HOME/.fzf.bash"
 prune "$HOME/.git_template"
 prune "$HOME/.gitconfig_macos"
