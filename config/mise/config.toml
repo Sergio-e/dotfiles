@@ -12,6 +12,7 @@ betterleaks = "1.10.1"           # pinned (2.x drops the hook's flags); gitconfi
 "npm:agent-browser" = "0.45.0"   # pinned; the Homebrew formula pulls in Homebrew's Node
 "npm:firecrawl-cli" = "1.30.0"   # pinned; then `firecrawl init` signs in and adds its skills
 "npm:heroku" = "11.14.0"         # pinned; the Homebrew formula pulls in Homebrew's Node; gitconfig credential helper
+"npm:@earendil-works/pi-coding-agent" = "1.8.0"  # pinned; the Homebrew formula pulls in Homebrew's Node
 
 [settings]
 # Read .ruby-version, rust-toolchain.toml, and .nvmrc / .node-version

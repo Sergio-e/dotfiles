@@ -1118,7 +1118,7 @@ case "$PLATFORM" in
   macos)
     cat <<'NEXT'
   Then:
-    - mise install   (Ruby, Node, uv, Betterleaks, agent-browser, Firecrawl and Heroku from config/mise/config.toml)
+    - mise install   (Ruby, Node, uv, Betterleaks, agent-browser, Firecrawl, Heroku and Pi from config/mise/config.toml)
     - ./install.sh   (re-run after `mise install` to enable the Betterleaks git hook)
     - firecrawl init   (signs in to Firecrawl and adds its skills to the agents)
     - plannotator   (installer with --skip-gemini --skip-opencode, then add its Claude Code plugin)
@@ -1136,7 +1136,7 @@ NEXT
   omarchy)
     cat <<'NEXT'
   Then:
-    - mise install   (Ruby, Node, uv, Betterleaks, agent-browser, Firecrawl and Heroku from config/mise/config.toml)
+    - mise install   (Ruby, Node, uv, Betterleaks, agent-browser, Firecrawl, Heroku and Pi from config/mise/config.toml)
     - ./install.sh   (re-run after `mise install` to enable the Betterleaks git hook)
     - Rex server: curl -fsSL https://pkgs.superlogical.com/rex/install.sh | sh && rex server install
     - firecrawl init   (signs in to Firecrawl and adds its skills to the agents)
