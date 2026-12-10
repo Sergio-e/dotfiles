@@ -5,7 +5,7 @@
 # right place is left alone.
 #
 #   ./install.sh            # link dotfiles, then print what else to do
-#   ./install.sh --packages # install packages (macOS: Brewfile; Omarchy/Debian: packages)
+#   ./install.sh --packages # install platform packages and fx
 #   ./install.sh --brew     # macOS alias for --packages
 #   ./install.sh --all      # --packages plus vim-plug, hostname, tpm (not Debian), login shell (macOS)
 #   ./install.sh --main     # macOS: main Mac desktop assignments and login apps
@@ -158,6 +158,28 @@ ensure_mise() {
     curl -fsSL --connect-timeout 30 --max-time 120 https://mise.run | timeout 1800 sh || return 1
   fi
   [[ ":$PATH:" == *":$HOME/.local/bin:"* ]] || export PATH="$HOME/.local/bin:$PATH"
+}
+
+# Install Vercel's fx in its self-updating location, not the unrelated JSON CLI.
+ensure_fx() {
+  local bin="$HOME/.local/bin" fx_help installer=(bash)
+  if [ -e "$bin/fx" ] || [ -L "$bin/fx" ]; then
+    if [ -f "$bin/fx" ] && [ -x "$bin/fx" ] &&
+      fx_help="$("$bin/fx" --help < /dev/null 2> /dev/null)" &&
+      [[ "$fx_help" == *https://fx.sh/docs* ]]; then
+      info "ok    fx installed"
+      return 0
+    fi
+    printf '  Cannot install Vercel fx: %s already exists. Move it aside and re-run.\n' "$bin/fx" >&2
+    return 1
+  fi
+
+  info "installing fx..."
+  # Bound the install on unattended boots, including the binary download.
+  [ "$PLATFORM" != devbox ] || installer=(timeout 300 bash)
+  # The dotfiles already add this directory to PATH; don't let setup edit shell files.
+  curl -fsSL --connect-timeout 30 --max-time 120 https://fx.sh/setup.sh |
+    PATH="$bin:$PATH" FX_INSTALL_DIR="$bin" "${installer[@]}"
 }
 
 # ensure_vim_plug [note]: download vim-plug when missing.
@@ -675,6 +697,14 @@ if [ "$PLATFORM" = devbox ]; then
   PATH="$PATH:$HOME/.local/share/mise/shims"
 fi
 
+if [ "$PLATFORM" = devbox ]; then
+  step "fx"
+  ensure_fx || failed+=("fx")
+elif [ "$DO_PACKAGES" -eq 1 ] && [ "$PLATFORM" != unknown ]; then
+  step "fx"
+  ensure_fx
+fi
+
 # Refresh jq lookup in case the steps above just installed it.
 find_jq
 
@@ -1121,7 +1151,7 @@ NEXT
     - Open a new shell (or `source ~/.bashrc`) to pick up mise-managed CLI tools
     - :PlugInstall in Vim, and fill in ~/.gitconfig_local
     - ./install.sh --all   (if not run yet: debian/packages, Rex, mise + tools, optional bundles, vim-plug, hostname)
-    - Install coding agents (Claude Code, Codex, etc.) manually on VMs that need them
+    - Install other coding agents (Claude Code, Codex, etc.) manually on VMs that need them
 NEXT
     ;;
   devbox)
