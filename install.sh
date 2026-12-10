@@ -351,6 +351,13 @@ link vim/vimrc                "$HOME/.vimrc"
 link config/atuin/config.toml "$HOME/.config/atuin/config.toml"
 link config/starship.toml     "$HOME/.config/starship.toml"
 link config/bat/config        "$HOME/.config/bat/config"
+# Link individual entries inside ~/.config/yazi so `ya pkg` keeps plugins/ and
+# flavors/ local.
+link config/yazi/yazi.toml    "$HOME/.config/yazi/yazi.toml"
+link config/yazi/theme.toml   "$HOME/.config/yazi/theme.toml"
+link config/yazi/keymap.toml  "$HOME/.config/yazi/keymap.toml"
+link config/yazi/init.lua     "$HOME/.config/yazi/init.lua"
+link config/yazi/package.toml "$HOME/.config/yazi/package.toml"
 link claude/hooks/mise-env.sh "$CLAUDE_DIR/hooks/mise-env.sh"
 link claude/statusline.sh     "$CLAUDE_DIR/statusline.sh"
 # Each skill on its own, never the whole folders: other tools (such as
@@ -593,8 +600,9 @@ elif [ "$DO_PACKAGES" -eq 1 ] && [ "$PLATFORM" = debian ]; then
   # Prebuilt Linux leaf dynamically links libasound (libasound2t64 on Debian 13+,
   # libasound2 on Debian 12). Resolve after refreshing APT lists if needed so
   # empty lists never fall back to the virtual libasound2 package on Debian 13+.
+  # Yazi needs file(1) to match MIME rules and 7-Zip for archives.
   install_extra_apt() {
-    local pkgs=(btop shellcheck)
+    local pkgs=(btop shellcheck file 7zip)
     if ! apt_installed libasound2t64 && ! apt_installed libasound2; then
       if ! apt-cache show libasound2t64 > /dev/null 2>&1 && [ "$APT_UPDATED" -eq 0 ]; then
         as_root apt-get update
@@ -613,7 +621,7 @@ elif [ "$DO_PACKAGES" -eq 1 ] && [ "$PLATFORM" = debian ]; then
     info "ok    extra CLI tools"
   elif [ ! -t 0 ]; then
     info "SKIP  extra CLI tools (non-interactive)"
-  elif ask_yn "Install extra CLI tools (yq, leaf, ast-grep, lefthook, worktrunk, btop, shellcheck)?" N; then
+  elif ask_yn "Install extra CLI tools (yazi, yq, leaf, ast-grep, lefthook, worktrunk, btop, shellcheck)?" N; then
     install_extra_apt
     link debian/mise-extras.toml "$HOME/.config/mise/conf.d/extras.toml"
   else
@@ -754,6 +762,18 @@ if [ "$DO_EXTRAS" -eq 1 ]; then
 
   step "vim-plug"
   ensure_vim_plug " - run :PlugInstall in vim"
+fi
+
+if [ "$DO_PACKAGES" -eq 1 ]; then
+  step "Yazi packages"
+  if PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:/opt/homebrew/bin:$PATH" command -v ya > /dev/null 2>&1; then
+    # --discard: package.toml pins a hash per plugin, so after a pin changes
+    # (an upgrade pulled from another machine) a plain install refuses to
+    # replace the older copy already here and exits 1.
+    PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:/opt/homebrew/bin:$PATH" ya pkg install --discard
+  else
+    info "SKIP  ya not found"
+  fi
 fi
 
 if [ "$PLATFORM" = devbox ]; then

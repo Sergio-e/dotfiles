@@ -1,0 +1,5 @@
+# Yazi theme. Linked to ~/.config/yazi/theme.toml.
+# Flavor installed via `ya pkg install` from package.toml.
+
+[flavor]
+dark = "gruvbox-dark"
