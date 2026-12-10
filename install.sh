@@ -162,10 +162,16 @@ ensure_mise() {
 
 # Install Vercel's fx in its self-updating location, not the unrelated JSON CLI.
 ensure_fx() {
-  local bin="$HOME/.local/bin" installer=(bash)
-  if [ -x "$bin/fx" ]; then
-    info "ok    fx installed"
-    return 0
+  local bin="$HOME/.local/bin" fx_help installer=(bash)
+  if [ -e "$bin/fx" ] || [ -L "$bin/fx" ]; then
+    if [ -f "$bin/fx" ] && [ -x "$bin/fx" ] &&
+      fx_help="$("$bin/fx" --help < /dev/null 2> /dev/null)" &&
+      [[ "$fx_help" == *https://fx.sh/docs* ]]; then
+      info "ok    fx installed"
+      return 0
+    fi
+    printf '  Cannot install Vercel fx: %s already exists. Move it aside and re-run.\n' "$bin/fx" >&2
+    return 1
   fi
 
   info "installing fx..."

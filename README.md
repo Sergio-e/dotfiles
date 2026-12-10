@@ -87,7 +87,7 @@ Then, once: Git name and email in `~/.gitconfig_local`, unless the machine sets 
 
 ## Tools
 
-On macOS, Omarchy, and Debian, `./install.sh --packages` (also `--all`) installs [Vercel's fx coding agent](https://github.com/vercel-labs/fx) into `~/.local/bin`. `--devbox` installs it there too. Open a new shell, then run `fx` to sign in. fx manages its own updates.
+`--packages`, `--all`, and `--devbox` install [Vercel fx](https://github.com/vercel-labs/fx). Run `~/.local/bin/fx` to sign in.
 
 - **Shell:** [Bash](https://www.gnu.org/software/bash/), [bash-completion](https://github.com/scop/bash-completion), [Starship](https://starship.rs), [zoxide](https://github.com/ajeetdsouza/zoxide), [Atuin](https://atuin.sh), [ShellCheck](https://www.shellcheck.net)
 - **Search and files:** [ripgrep](https://github.com/BurntSushi/ripgrep), [fd](https://github.com/sharkdp/fd), [fzf](https://github.com/junegunn/fzf), [eza](https://github.com/eza-community/eza), [Yazi](https://yazi-rs.github.io), [7-Zip](https://www.7-zip.org), [bat](https://github.com/sharkdp/bat), [leaf](https://github.com/DeepanshuMishraa/leaf), [jq](https://jqlang.github.io/jq/), [yq](https://mikefarah.gitbook.io/yq/), [ast-grep](https://ast-grep.github.io)
