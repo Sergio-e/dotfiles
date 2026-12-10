@@ -110,10 +110,10 @@ Then, once: Git name and email in `~/.gitconfig_local`, unless the machine sets 
 
 ### Finding and searching
 
-- `ff [query]` — fuzzy-find files (`Enter` Vim, `Ctrl-O` `bat`, `Ctrl-Y` copy path)
+- `ff [query]` — fuzzy-find files (`Enter` Vim, `Ctrl-O` `bat`, `Ctrl-Y` copy path); on Omarchy, `ff` is Omarchy's own picker, which prints the path
 - `rgf [query]` — live search text inside files (`Ctrl-T` toggles `rg`/`fzf`, `Enter` Vim at line, `Ctrl-Y` copy `file:line`)
 - `Ctrl-T` — fuzzy-insert file path(s) into the command line
-- `**<Tab>` — fuzzy completion (`cd **`, `vim **`, `export **`, `ssh **`, `kill -9 **`)
+- `**<Tab>` — fuzzy completion (`cd **`, `vim **`, `export **`, `ssh **`, `kill -9 **`); not on Omarchy, which loads only fzf's key bindings
 - `fd <pattern>` / `rg <pattern>` — non-interactive file and text search (for piping/scripts)
 - Inside `fzf`: `Ctrl-/` toggles preview, `Shift-Up`/`Shift-Down` scrolls 1 line, `Ctrl-D`/`Ctrl-U` scrolls half a page, `Ctrl-Y` copies selection(s)
 

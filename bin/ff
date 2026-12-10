@@ -26,10 +26,13 @@ fi
 extra_binds=()
 header='enter: vim · ctrl-y: copy · ctrl-/: preview'
 if [ -n "$bat_cmd" ]; then
-  extra_binds+=(--bind="ctrl-o:become($bat_cmd --paging=always {+})")
+  extra_binds+=(--bind="ctrl-o:become($bat_cmd --paging=always -- {+})")
   header='enter: vim · ctrl-o: bat · ctrl-y: copy · ctrl-/: preview'
 fi
 
+# The -- before {+} keeps a file name that starts with - or + from being read
+# as an option or a Vim command. The ${array[@]+...} form is for bash < 4.4,
+# where set -u rejects an empty array.
 FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git' \
   exec fzf \
     --multi \
@@ -41,5 +44,5 @@ FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git' \
     --header="$header" \
     --preview="\"$preview\" {}" \
     --preview-window='right,60%,<60(down,55%)' \
-    --bind="enter:become(${EDITOR:-vim} {+})" \
-    "${extra_binds[@]}"
+    --bind="enter:become(${EDITOR:-vim} -- {+})" \
+    ${extra_binds[@]+"${extra_binds[@]}"}

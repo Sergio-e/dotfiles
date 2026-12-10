@@ -107,8 +107,10 @@ if command -v yazi > /dev/null; then
   }
 fi
 # fzf: config file, fd-backed search (respects .gitignore), and bat/eza previews.
-# Omarchy runs `eval "$(fzf --bash)"` before sourcing this file; all variables
-# and _fzf_* hooks below are read at invocation time so they apply everywhere.
+# The variables below are read at invocation time, so they apply everywhere.
+# Omarchy loads fzf's key bindings before sourcing this file but not its
+# completion, so `**<Tab>` and the _fzf_* hooks stay unused there. Its own
+# `ff` alias also wins over bin/ff; its `eff` and `sff` depend on that alias.
 if command -v fzf > /dev/null; then
   [ -r "$HOME/.config/fzf/fzfrc" ] && export FZF_DEFAULT_OPTS_FILE="$HOME/.config/fzf/fzfrc"
   if command -v fd > /dev/null; then
@@ -130,10 +132,10 @@ if command -v fzf > /dev/null; then
       local command=$1
       shift
       case "$command" in
-        export|unset|printenv) fzf --preview 'printenv {}' "$@" ;;
-        ssh)                   fzf --preview 'ssh -G {} | awk "/^(hostname|user|port|identityfile) /"' "$@" ;;
-        kill|unalias)          fzf "$@" ;;
-        *)                     fzf --preview "\"$HOME/.config/fzf/preview.sh\" {}" "$@" ;;
+        # No preview for variables: it would put their values (tokens) on screen.
+        export|unset|printenv|kill|unalias) fzf "$@" ;;
+        ssh) fzf --preview 'ssh -G {} | awk "/^(hostname|user|port|identityfile) /"' "$@" ;;
+        *)   fzf --preview "\"$HOME/.config/fzf/preview.sh\" {}" "$@" ;;
       esac
     }
   fi

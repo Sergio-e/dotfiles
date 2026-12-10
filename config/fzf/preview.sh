@@ -15,7 +15,10 @@ line=0
 # Parse file:line or file:line:col specs (e.g. from ripgrep) only when the
 # literal path does not exist on disk.
 if [ ! -e "$target" ]; then
-  if [[ "$target" =~ ^(.+):([0-9]+)(:[0-9]+)?$ ]] && [ -e "${BASH_REMATCH[1]}" ]; then
+  # file:line:col first: one pattern with an optional :col lets the greedy
+  # file group swallow the line number.
+  if { [[ "$target" =~ ^(.+):([0-9]+):[0-9]+$ ]] && [ -e "${BASH_REMATCH[1]}" ]; } \
+    || { [[ "$target" =~ ^(.+):([0-9]+)$ ]] && [ -e "${BASH_REMATCH[1]}" ]; }; then
     target="${BASH_REMATCH[1]}"
     line="${BASH_REMATCH[2]}"
   fi

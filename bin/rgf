@@ -39,6 +39,15 @@ toggle_cmd="case \"\$FZF_PROMPT\" in
     ;;
 esac"
 
+# Open the match at its line. A colon in a file name shifts the fields, so {2}
+# is only passed as +line when it is a number, and -- keeps a file name from
+# being read as a Vim option or command.
+editor="${EDITOR:-vim}"
+open_cmd="case {2} in
+  '' | *[!0-9]*) exec $editor -- {1} ;;
+  *) exec $editor +{2} -- {1} ;;
+esac"
+
 fzf \
   --ansi \
   --disabled \
@@ -51,7 +60,7 @@ fzf \
   --bind="start:reload:$rg_reload" \
   --bind="change:reload:sleep 0.1; $rg_reload" \
   --bind="ctrl-t:transform:$toggle_cmd" \
-  --bind="enter:become(${EDITOR:-vim} {1} +{2})" \
   --bind="ctrl-y:execute-silent(\"$copy\" {1}:{2})" \
   --preview="\"$preview\" {1}:{2}" \
-  --preview-window='right,55%,+{2}+3/3,~3,<60(down,55%,+{2}+3/3,~3)'
+  --preview-window='right,55%,+{2}+3/3,~3,<60(down,55%,+{2}+3/3,~3)' \
+  --bind="enter:become:$open_cmd"
