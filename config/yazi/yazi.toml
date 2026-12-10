@@ -1,0 +1,78 @@
+# Yazi configuration. Linked to ~/.config/yazi/yazi.toml.
+# Only overrides are listed; Yazi merges everything else from its defaults.
+
+[mgr]
+ratio = [1, 3, 4]
+show_hidden = true
+scrolloff = 5
+linemode = "size"
+
+[preview]
+max_width = 1000
+max_height = 1000
+
+[opener]
+leaf = [
+  { run = 'leaf %s1', block = true, desc = "Open with leaf", for = "unix" },
+]
+leaf_play = [
+  { run = 'leaf play %s1', block = true, desc = "Play with leaf", for = "unix" },
+]
+leaf_diff = [
+  { run = 'leaf diff --patch %s1', block = true, desc = "View diff in leaf", for = "unix" },
+]
+leaf_board = [
+  { run = 'leaf board %s1', block = true, desc = "Open board in leaf", for = "unix" },
+]
+leaf_design = [
+  { run = 'leaf design %s1', block = true, desc = "Open design in leaf", for = "unix" },
+]
+leaf_model = [
+  { run = 'leaf open --model %s1', block = true, desc = "View 3D model in leaf", for = "unix" },
+]
+
+[open]
+prepend_rules = [
+  # Spreadsheets and tabular data
+  { url = "*.{csv,tsv}", use = ["leaf", "edit", "open", "reveal"] },
+  { url = "*.{xlsx,xls,ods}", use = ["leaf", "open", "reveal"] },
+
+  # Markdown, docs, and HTML
+  { url = "*.{md,markdown,mdx,rst}", use = ["leaf", "edit", "reveal"] },
+  { url = "*.{html,htm}", use = ["edit", "leaf", "open", "reveal"] },
+
+  # Diffs, whiteboards, and Leaf designs
+  { url = "*.{diff,patch}", use = ["leaf_diff", "edit", "reveal"] },
+  { url = "*.excalidraw", use = ["leaf_board", "edit", "reveal"] },
+  { url = "*.leaf", use = ["leaf_design", "edit", "reveal"] },
+
+  # Documents and ebooks
+  { mime = "application/pdf", use = ["leaf", "open", "reveal"] },
+  { url = "*.{epub,docx,doc,odt,pptx,ppt,odp,rtf}", use = ["leaf", "open", "reveal"] },
+
+  # SQLite databases
+  { url = "*.{sqlite,sqlite3,db}", use = ["leaf", "reveal"] },
+
+  # 3D models
+  { url = "*.{glb,gltf,obj,stl}", use = ["leaf_model", "open", "reveal"] },
+
+  # Media
+  { mime = "audio/*", use = ["leaf_play", "open", "reveal"] },
+  { url = "*.svg", use = ["open", "leaf", "edit", "reveal"] },
+  { mime = "image/*", use = ["open", "leaf", "reveal"] },
+  { mime = "video/*", use = ["open", "reveal"] },
+
+  # Code, config, and plain text: vim on Enter, leaf available in `O`
+  { mime = "text/*", use = ["edit", "leaf", "reveal"] },
+]
+
+# Official git.yazi status fetchers (installed via `ya pkg install`).
+[[plugin.prepend_fetchers]]
+url = "*"
+run = "git"
+group = "git"
+
+[[plugin.prepend_fetchers]]
+url = "*/"
+run = "git"
+group = "git"

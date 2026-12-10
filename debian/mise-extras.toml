@@ -2,8 +2,9 @@
 # when selected during ./install.sh --packages.
 
 [tools]
+yazi = "latest"
 yq = "latest"
-glow = "latest"
+"github:DeepanshuMishraa/leaf" = "latest"
 ast-grep = "latest"
 lefthook = "latest"
 worktrunk = "latest"

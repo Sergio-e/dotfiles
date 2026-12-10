@@ -93,6 +93,19 @@ if ! declare -F _mise_hook > /dev/null && command -v mise > /dev/null; then
   eval "$(mise activate bash)"
 fi
 command -v bat > /dev/null && export MANPAGER="sh -c 'col -bx | bat -l man -p'"
+if command -v yazi > /dev/null; then
+  # Official wrapper so quitting Yazi updates the shell's working directory.
+  y() {
+    local tmp cwd
+    tmp="$(mktemp -t "yazi-cwd.XXXXXX")" || return
+    command yazi "$@" --cwd-file="$tmp"
+    IFS= read -r -d '' cwd < "$tmp" || true
+    rm -f -- "$tmp"
+    if [ -n "$cwd" ] && [ "$cwd" != "$PWD" ] && [ -d "$cwd" ]; then
+      builtin cd -- "$cwd" || return
+    fi
+  }
+fi
 # fzf: config file, fd-backed search (respects .gitignore), and bat/eza previews.
 # Omarchy runs `eval "$(fzf --bash)"` before sourcing this file; all variables
 # and _fzf_* hooks below are read at invocation time so they apply everywhere.
