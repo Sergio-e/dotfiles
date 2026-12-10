@@ -62,7 +62,7 @@ Same clone, then:
 
 - **Rex user service** (`rex server install`)
 - **Global runtimes & native build deps** (Ruby, Node, `uv`, and `apt` compile headers)
-- **Extra CLI tools** (`yq`, `glow`, `ast-grep`, `lefthook`, `worktrunk`, `btop`, `shellcheck`)
+- **Extra CLI tools** (`yq`, `leaf`, `ast-grep`, `lefthook`, `worktrunk`, `btop`, `shellcheck`)
 - **Claude Code sandbox deps** (`bubblewrap`, `socat`)
 
 Debian VMs use Rex only (no `tmux`, `tpm`, or `herdr`) and leave coding agents to manual install when needed.
@@ -88,7 +88,7 @@ Then, once: Git name and email in `~/.gitconfig_local`, unless the machine sets 
 ## Tools
 
 - **Shell:** [Bash](https://www.gnu.org/software/bash/), [bash-completion](https://github.com/scop/bash-completion), [Starship](https://starship.rs), [zoxide](https://github.com/ajeetdsouza/zoxide), [Atuin](https://atuin.sh), [ShellCheck](https://www.shellcheck.net)
-- **Search and files:** [ripgrep](https://github.com/BurntSushi/ripgrep), [fd](https://github.com/sharkdp/fd), [fzf](https://github.com/junegunn/fzf), [eza](https://github.com/eza-community/eza), [bat](https://github.com/sharkdp/bat), [glow](https://github.com/charmbracelet/glow), [jq](https://jqlang.github.io/jq/), [yq](https://mikefarah.gitbook.io/yq/), [ast-grep](https://ast-grep.github.io)
+- **Search and files:** [ripgrep](https://github.com/BurntSushi/ripgrep), [fd](https://github.com/sharkdp/fd), [fzf](https://github.com/junegunn/fzf), [eza](https://github.com/eza-community/eza), [bat](https://github.com/sharkdp/bat), [leaf](https://github.com/DeepanshuMishraa/leaf), [jq](https://jqlang.github.io/jq/), [yq](https://mikefarah.gitbook.io/yq/), [ast-grep](https://ast-grep.github.io)
 - **Terminal:** [Vim](https://github.com/vim/vim), [Rex](https://www.superlogical.com/rex), [herdr](https://herdr.dev), [Ghostty](https://ghostty.org), [tmux](https://github.com/tmux/tmux) (deprecated in favor of Rex), [Fira Code Nerd Font](https://github.com/ryanoasis/nerd-fonts)
 - **Git:** [git](https://git-scm.com), [Delta](https://github.com/dandavison/delta), [lazygit](https://github.com/jesseduffield/lazygit), [GitHub CLI](https://cli.github.com), [Worktrunk](https://worktrunk.dev), [Hunk](https://hunk.dev), [Betterleaks](https://betterleaks.com), [Lefthook](https://github.com/evilmartians/lefthook)
 - **Runtimes and services:** [mise](https://mise.jdx.dev), [Overmind](https://github.com/DarthSim/overmind), [Docker Desktop](https://www.docker.com/products/docker-desktop), [lazydocker](https://github.com/jesseduffield/lazydocker), [mkcert](https://github.com/FiloSottile/mkcert), [Heroku CLI](https://devcenter.heroku.com/articles/heroku-cli)

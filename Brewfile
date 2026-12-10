@@ -21,7 +21,8 @@ brew "fd"
 brew "fzf"                      # shell key bindings and the Vim plugin
 brew "eza"                      # aliases: lls / l / la / lsd
 brew "bat"                      # also the MANPAGER
-brew "glow"                     # renders Markdown in the terminal
+tap "deepanshumishraa/tap"
+brew "deepanshumishraa/tap/leaf", trusted: true # reads Markdown, PDFs and web articles in the terminal
 brew "jq"                       # also config/herdr/navigate.sh
 brew "yq"                       # jq for YAML, TOML and XML
 brew "ast-grep"                 # structural search; agents get its skill

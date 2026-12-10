@@ -3,7 +3,7 @@
 
 [tools]
 yq = "latest"
-glow = "latest"
+"github:DeepanshuMishraa/leaf" = "latest"
 ast-grep = "latest"
 lefthook = "latest"
 worktrunk = "latest"

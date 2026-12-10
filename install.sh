@@ -36,6 +36,7 @@ case "$OS" in
 esac
 CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 CODEX_DIR="${CODEX_HOME:-$HOME/.codex}"
+REX_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/rex"
 JQ=""
 find_jq() {
   JQ="$(command -v jq 2> /dev/null || true)"
@@ -276,6 +277,52 @@ ensure_gitconfig() {
   fi
 }
 
+# ensure_rex_config: keep ${XDG_CONFIG_HOME:-$HOME/.config}/rex/init.lua
+# machine-owned so local settings and tools (e.g. `leaf rex install`) never
+# write into the dotfiles checkout. Tracked bindings live beside it at
+# dotfiles.lua and are loaded via require("dotfiles").
+ensure_rex_config() {
+  local init="$REX_DIR/init.lua"
+  local label="${init/#"$HOME"/\~}"
+  prune "$init"
+  if [ -L "$init" ] && [ ! -e "$init" ]; then
+    rm "$init"
+    info "prune $label"
+  fi
+  link config/rex/dotfiles.lua "$REX_DIR/dotfiles.lua"
+
+  if [ -f "$init" ] && grep -qsE 'require[[:space:]]*\([[:space:]]*["'\'']dotfiles["'\''][[:space:]]*\)' "$init"; then
+    info "ok    $label"
+    return
+  fi
+
+  local header
+  header=$'-- Machine-owned Rex config. Local settings and tools (e.g. `leaf rex install`)\n-- write here instead of into the dotfiles checkout.\nrequire("dotfiles")'
+  if [ -e "$init" ]; then
+    local rel
+    if [[ "$init" == "$HOME"/* ]]; then
+      rel="${init#"$HOME"/}"
+    else
+      rel="rex/init.lua"
+    fi
+    (umask 077 && mkdir -p "$(dirname "$BACKUP/$rel")")
+    cp -p "$init" "$BACKUP/$rel"
+    local tmp
+    tmp="$(mktemp)"
+    if [ ! -s "$init" ] || cmp -s "$init" "$DOTFILES/config/rex/dotfiles.lua"; then
+      printf '%s\n' "$header" > "$tmp"
+    else
+      { printf '%s\n\n' "$header"; cat "$init"; } > "$tmp"
+    fi
+    mv "$tmp" "$init"
+    info "update $label (previous copy in ${BACKUP/#"$HOME"/\~}/$rel)"
+  else
+    mkdir -p "$(dirname "$init")"
+    printf '%s\n' "$header" > "$init"
+    info "set   $label"
+  fi
+}
+
 # add_login_item <app name>: open /Applications/<app>.app at login (macOS).
 login_items=""
 login_items_loaded=0
@@ -326,6 +373,7 @@ BREW_CONFIG="${BREW_CONFIG:-$HOME/.homebrew}"
 
 case "$PLATFORM" in
   macos)
+    ensure_rex_config
     link config/herdr/config.toml "$HOME/.config/herdr/config.toml"
     link config/herdr/navigate.sh "$HOME/.config/herdr/navigate.sh"
     link config/mise/config.toml  "$HOME/.config/mise/config.toml"
@@ -339,6 +387,7 @@ case "$PLATFORM" in
     prune "$HOME/.config/alacritty/alacritty.toml"
     ;;
   omarchy)
+    ensure_rex_config
     link config/herdr/config.toml "$HOME/.config/herdr/config.toml"
     link config/herdr/navigate.sh "$HOME/.config/herdr/navigate.sh"
     link config/mise/config.toml  "$HOME/.config/mise/config.toml"
@@ -376,6 +425,7 @@ case "$PLATFORM" in
     if [ "$PLATFORM" = devbox ]; then
       link debian/mise-devbox.toml "$HOME/.config/mise/conf.d/devbox.toml"
     else
+      ensure_rex_config
       prune "$HOME/.config/mise/conf.d/devbox.toml"
     fi
     hook "$HOME/.bashrc" "[ -f \"$DOTFILES/bashrc\" ] && source \"$DOTFILES/bashrc\""
@@ -540,14 +590,31 @@ elif [ "$DO_PACKAGES" -eq 1 ] && [ "$PLATFORM" = debian ]; then
   fi
 
   # 3. Extra CLI tools
-  extra_apt=(btop shellcheck)
+  # Prebuilt Linux leaf dynamically links libasound (libasound2t64 on Debian 13+,
+  # libasound2 on Debian 12). Resolve after refreshing APT lists if needed so
+  # empty lists never fall back to the virtual libasound2 package on Debian 13+.
+  install_extra_apt() {
+    local pkgs=(btop shellcheck)
+    if ! apt_installed libasound2t64 && ! apt_installed libasound2; then
+      if ! apt-cache show libasound2t64 > /dev/null 2>&1 && [ "$APT_UPDATED" -eq 0 ]; then
+        as_root apt-get update
+        APT_UPDATED=1
+      fi
+      if apt-cache show libasound2t64 > /dev/null 2>&1; then
+        pkgs+=(libasound2t64)
+      else
+        pkgs+=(libasound2)
+      fi
+    fi
+    apt_install_missing "${pkgs[@]}"
+  }
   if [ "$HOME/.config/mise/conf.d/extras.toml" -ef "$DOTFILES/debian/mise-extras.toml" ]; then
-    apt_install_missing "${extra_apt[@]}"
+    install_extra_apt
     info "ok    extra CLI tools"
   elif [ ! -t 0 ]; then
     info "SKIP  extra CLI tools (non-interactive)"
-  elif ask_yn "Install extra CLI tools (yq, glow, ast-grep, lefthook, worktrunk, btop, shellcheck)?" N; then
-    apt_install_missing "${extra_apt[@]}"
+  elif ask_yn "Install extra CLI tools (yq, leaf, ast-grep, lefthook, worktrunk, btop, shellcheck)?" N; then
+    install_extra_apt
     link debian/mise-extras.toml "$HOME/.config/mise/conf.d/extras.toml"
   else
     info "skip  extra CLI tools"
