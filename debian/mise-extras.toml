@@ -2,6 +2,7 @@
 # when selected during ./install.sh --packages.
 
 [tools]
+yazi = "latest"
 yq = "latest"
 "github:DeepanshuMishraa/leaf" = "latest"
 ast-grep = "latest"

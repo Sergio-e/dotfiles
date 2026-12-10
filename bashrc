@@ -93,6 +93,19 @@ if ! declare -F _mise_hook > /dev/null && command -v mise > /dev/null; then
   eval "$(mise activate bash)"
 fi
 command -v bat > /dev/null && export MANPAGER="sh -c 'col -bx | bat -l man -p'"
+if command -v yazi > /dev/null; then
+  # Official wrapper so quitting Yazi updates the shell's working directory.
+  y() {
+    local tmp cwd
+    tmp="$(mktemp -t "yazi-cwd.XXXXXX")" || return
+    command yazi "$@" --cwd-file="$tmp"
+    IFS= read -r -d '' cwd < "$tmp" || true
+    rm -f -- "$tmp"
+    if [ -n "$cwd" ] && [ "$cwd" != "$PWD" ] && [ -d "$cwd" ]; then
+      builtin cd -- "$cwd" || return
+    fi
+  }
+fi
 if ! declare -F __fzf_cd__ > /dev/null && command -v fzf > /dev/null; then
   eval "$(fzf --bash)"
 fi

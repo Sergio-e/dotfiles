@@ -20,6 +20,8 @@ brew "ripgrep"
 brew "fd"
 brew "fzf"                      # shell key bindings and the Vim plugin
 brew "eza"                      # aliases: lls / l / la / lsd
+brew "yazi"                     # terminal file manager; config/yazi + `y` wrapper in bashrc
+brew "sevenzip"                 # Yazi archive previews and extraction
 brew "bat"                      # also the MANPAGER
 tap "deepanshumishraa/tap"
 brew "deepanshumishraa/tap/leaf", trusted: true # reads Markdown, PDFs and web articles in the terminal

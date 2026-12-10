@@ -13,6 +13,8 @@ pkg atuin                 # shell history; config/atuin/config.toml
 pkg shellcheck            # shell script linter; lefthook.yml
 
 # Search, files and text
+pkg yazi                  # terminal file manager; config/yazi + `y` wrapper in bashrc
+pkg 7zip                  # Yazi archive previews and extraction
 aur leaf-reader-bin       # reads Markdown, PDFs and web articles in the terminal
 pkg go-yq                 # `yq`: jq for YAML, TOML and XML
 pkg ast-grep              # structural search; agents get its skill
