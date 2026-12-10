@@ -99,6 +99,43 @@ Then, once: Git name and email in `~/.gitconfig_local`, unless the machine sets 
 - **Browsers:** [Firefox](https://www.mozilla.org/firefox/), [Chrome](https://www.google.com/chrome/), [Brave](https://brave.com)
 - **Apps:** [Hex](https://anoma.ly/hex/), [Loom](https://www.loom.com), [Word](https://www.microsoft.com/en-US/microsoft-365/word), [Drata Agent](https://drata.com), [Windows App](https://aka.ms/WindowsApp), [Obsidian](https://obsidian.md), [Proton VPN](https://protonvpn.com), [Raycast](https://www.raycast.com), [Slack](https://slack.com), [Tailscale](https://tailscale.com), [Tuple](https://tuple.app)
 
+## Quick reference
+
+### Navigation and files
+
+- `z <dir>` / `zi` (`zoxide`) — jump to frecent directories (`zi` opens fuzzy picker with preview)
+- `Ctrl-G` — fuzzy `cd` into any subdirectory here
+- `l` / `la` / `lsd` (`eza`) — list files / incl. dotfiles / dirs only (`eza --tree -L 2` for trees)
+- `bat <file>` — view files with syntax highlighting (`man <cmd>` uses it automatically)
+
+### Finding and searching
+
+- `ff [query]` — fuzzy-find files (`Enter` Vim, `Ctrl-O` `bat`, `Ctrl-Y` copy path); on Omarchy, `ff` is Omarchy's own picker, which prints the path
+- `rgf [query]` — live search text inside files (`Ctrl-T` toggles `rg`/`fzf`, `Enter` Vim at line, `Ctrl-Y` copy `file:line`)
+- `Ctrl-T` — fuzzy-insert file path(s) into the command line
+- `**<Tab>` — fuzzy completion (`cd **`, `vim **`, `export **`, `ssh **`, `kill -9 **`); not on Omarchy, which loads only fzf's key bindings
+- `fd <pattern>` / `rg <pattern>` — non-interactive file and text search (for piping/scripts)
+- Inside `fzf`: `Ctrl-/` toggles preview, `Shift-Up`/`Shift-Down` scrolls 1 line, `Ctrl-D`/`Ctrl-U` scrolls half a page, `Ctrl-Y` copies selection(s)
+
+### History and command-line editing
+
+- `Ctrl-R` (`atuin`) — fuzzy search command history (press `Ctrl-R` again to cycle workspace/global/session/directory)
+- `Ctrl-A` / `Ctrl-E` — jump to start / end of line
+- `Ctrl-W` — delete previous word; `Ctrl-U` / `Ctrl-K` — delete to start / end of line
+- `Ctrl-X Ctrl-E` — edit the current command in Vim
+- `!!` — repeat last command (`sudo !!`); `!$` — last argument of previous command
+
+### Data and piping
+
+- `cmd1 | cmd2` — pipe output; `cmd > file` / `>> file` — write / append; `2>&1` — merge stderr
+- `xargs` — turn stdin lines into arguments (e.g. `rg -l foo | xargs bat`)
+- `jq` / `yq` — slice and transform JSON / YAML and TOML
+- `head` / `tail -f` — top lines / live-follow logs; `sort | uniq -c` — count occurrences; `wc -l` — count lines
+
+### Git and workflow
+
+- `g` (`git`), `lg` (`lazygit`), `wt` (`worktrunk`), `hunk` (diff review), `gh` (GitHub PRs and issues)
+
 ## Updating
 
 macOS:

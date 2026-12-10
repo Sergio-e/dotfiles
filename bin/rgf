@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+#
+# Interactive ripgrep + fzf. Starts in live ripgrep mode; ctrl-t toggles
+# between live ripgrep and local fzf filtering (preserving each query).
+# Enter opens the match in Vim at the exact line; ctrl-y copies file:line.
+
+set -euo pipefail
+
+for cmd in fzf rg; do
+  if ! command -v "$cmd" > /dev/null 2>&1; then
+    printf 'rgf: %s not found\n' "$cmd" >&2
+    exit 1
+  fi
+done
+
+dotfiles="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+preview="$HOME/.config/fzf/preview.sh"
+[ -x "$preview" ] || preview="$dotfiles/config/fzf/preview.sh"
+copy="$HOME/.config/fzf/copy.sh"
+[ -x "$copy" ] || copy="$dotfiles/config/fzf/copy.sh"
+
+# Private temp dir so ripgrep and fzf queries persist across mode toggles.
+state_dir="$(mktemp -d "${TMPDIR:-/tmp}/rgf.XXXXXX")"
+trap 'rm -rf "$state_dir"' EXIT
+: > "$state_dir/rg"
+: > "$state_dir/fzf"
+
+rg_prefix="rg --column --line-number --no-heading --color=always --smart-case --hidden --glob '!.git'"
+rg_reload="test -n {q} && $rg_prefix -- {q} || true"
+
+toggle_cmd="case \"\$FZF_PROMPT\" in
+  *fzf*)
+    printf '%s' {q} > \"$state_dir/fzf\"
+    printf 'rebind(change)+change-prompt(1. ripgrep> )+disable-search+transform-query(cat \"%s\")' \"$state_dir/rg\"
+    ;;
+  *)
+    printf '%s' {q} > \"$state_dir/rg\"
+    printf 'unbind(change)+change-prompt(2. fzf> )+enable-search+transform-query(cat \"%s\")' \"$state_dir/fzf\"
+    ;;
+esac"
+
+# Open the match at its line. A colon in a file name shifts the fields, so {2}
+# is only passed as +line when it is a number, and -- keeps a file name from
+# being read as a Vim option or command.
+editor="${EDITOR:-vim}"
+open_cmd="case {2} in
+  '' | *[!0-9]*) exec $editor -- {1} ;;
+  *) exec $editor +{2} -- {1} ;;
+esac"
+
+fzf \
+  --ansi \
+  --disabled \
+  --height=100% \
+  --query="${*:-}" \
+  --delimiter=':' \
+  --prompt='1. ripgrep> ' \
+  --ghost='Type to search with ripgrep...' \
+  --header='enter: vim · ctrl-t: ripgrep/fzf · ctrl-y: copy file:line · ctrl-/: preview' \
+  --bind="start:reload:$rg_reload" \
+  --bind="change:reload:sleep 0.1; $rg_reload" \
+  --bind="ctrl-t:transform:$toggle_cmd" \
+  --bind="ctrl-y:execute-silent(\"$copy\" {1}:{2})" \
+  --preview="\"$preview\" {1}:{2}" \
+  --preview-window='right,55%,+{2}+3/3,~3,<60(down,55%,+{2}+3/3,~3)' \
+  --bind="enter:become:$open_cmd"

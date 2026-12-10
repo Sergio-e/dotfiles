@@ -351,6 +351,9 @@ link vim/vimrc                "$HOME/.vimrc"
 link config/atuin/config.toml "$HOME/.config/atuin/config.toml"
 link config/starship.toml     "$HOME/.config/starship.toml"
 link config/bat/config        "$HOME/.config/bat/config"
+link config/fzf/fzfrc         "$HOME/.config/fzf/fzfrc"
+link config/fzf/preview.sh    "$HOME/.config/fzf/preview.sh"
+link config/fzf/copy.sh       "$HOME/.config/fzf/copy.sh"
 # Link individual entries inside ~/.config/yazi so `ya pkg` keeps plugins/ and
 # flavors/ local.
 link config/yazi/yazi.toml    "$HOME/.config/yazi/yazi.toml"

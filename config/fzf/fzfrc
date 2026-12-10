@@ -1,0 +1,26 @@
+# Shared fzf defaults. Linked to ~/.config/fzf/fzfrc and loaded via
+# FZF_DEFAULT_OPTS_FILE in bashrc.
+
+# Layout & visual chrome
+--style=full
+--height=~60%
+--min-height=20+
+--layout=reverse
+--cycle
+
+# Use the terminal's 16-color ANSI palette (Gruvbox Dark in Ghostty and Omarchy).
+--color=16
+
+# Preview window defaults (used whenever a command passes --preview).
+# Drops below the list in narrow panes (<60 columns).
+--preview-window='right,55%,<60(down,50%)'
+
+# Shared key bindings:
+#   ctrl-/               toggle preview pane
+#   shift-down/shift-up  scroll preview down / up
+#   ctrl-d / ctrl-u      half-page scroll preview down / up
+#   ctrl-y               copy selection(s) to the system clipboard
+--bind=ctrl-/:toggle-preview
+--bind=shift-down:preview-down,shift-up:preview-up
+--bind=ctrl-d:preview-half-page-down,ctrl-u:preview-half-page-up
+--bind='ctrl-y:execute-silent("$HOME/.config/fzf/copy.sh" {+})'
