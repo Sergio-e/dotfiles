@@ -83,6 +83,7 @@ cask "codexbar"                 # menu bar usage limits: Claude, Codex, Antigrav
 cask "firefox"
 cask "google-chrome"
 cask "brave-browser"
+cask "helium-browser"
 
 # Apps
 tap "anomalyco/tap"
