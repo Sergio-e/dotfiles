@@ -42,3 +42,6 @@ pkg resvg                 # SVG to PNG
 pkg bubblewrap            # Claude Code Linux sandbox
 pkg socat                 # Claude Code Linux sandbox network proxy
 aur antigravity-cli       # `agy`
+
+# Browsers
+aur helium-browser-bin    # Chromium-based browser
