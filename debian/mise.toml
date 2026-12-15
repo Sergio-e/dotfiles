@@ -1,6 +1,7 @@
-# mise: core CLI tools for Debian VMs and dev machines (linked to
-# ~/.config/mise/config.toml on both). Optional bundles, and mise-devbox.toml
-# on dev machines, layer on top via ~/.config/mise/conf.d/*.toml.
+# mise: core CLI tools for Debian VMs and dev machines (copied by
+# install.sh to ~/.config/mise/conf.d/dotfiles.toml on both). Optional bundles, and
+# mise-devbox.toml on dev machines, sit beside it in conf.d. The machine's own
+# ~/.config/mise/config.toml wins over these.
 # A checkout's own mise.toml, .ruby-version, .nvmrc, .node-version or
 # rust-toolchain.toml still wins over these.
 

@@ -6,7 +6,8 @@
 #
 # Omarchy already ships: bash, bash-completion, starship, zoxide, ripgrep, fd,
 # fzf, eza, bat, jq, tmux, git, lazygit, gh, mise, docker, lazydocker, ffmpeg,
-# btop, wl-clipboard, and built-in launchers for claude, codex, and opencode.
+# btop, wl-clipboard, pi (so omarchy/mise.toml turns off mise's copy), and
+# built-in launchers for claude, codex, and opencode.
 
 # Shell
 pkg atuin                 # shell history; config/atuin/config.toml

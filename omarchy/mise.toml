@@ -1,0 +1,7 @@
+# Omarchy layer, linked to ~/.config/mise/conf.d/omarchy.toml beside
+# config/mise/config.toml's copy: skips tools there that Omarchy ships and updates
+# itself, since mise's copy would win on PATH. Ruby, Node and uv stay with mise
+# even though Omarchy has its own.
+
+[settings]
+disable_tools = ["npm:@earendil-works/pi-coding-agent"]
