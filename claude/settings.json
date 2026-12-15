@@ -37,7 +37,8 @@
       "Read(~/.gnupg/**)",
       "Read(~/.netrc)",
       "Read(~/.bash_history)",
-      "Read(~/.local/share/atuin/history.db)",
+      "Read(~/.local/share/atuin/**)",
+      "Read(~/.atuin/**)",
       "Read(~/.extra)",
       "Read(~/.config/gh/hosts.yml)"
     ]
@@ -54,7 +55,8 @@
         "~/.gnupg",
         "~/.netrc",
         "~/.bash_history",
-        "~/.local/share/atuin/history.db",
+        "~/.local/share/atuin",
+        "~/.atuin",
         "~/.extra",
         "~/.config/gh/hosts.yml"
       ]

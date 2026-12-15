@@ -1,8 +1,9 @@
-# mise: default tools on macOS and Omarchy (on Omarchy this layers on top of
-# /etc/mise/config.toml). mise owns every runtime; a checkout's own mise.toml,
-# .ruby-version, .nvmrc, .node-version or rust-toolchain.toml wins over these.
-# Rust comes per checkout (mise runs rustup itself), and uv manages each
-# project's Python.
+# mise: default tools on macOS and Omarchy, copied by install.sh to
+# ~/.config/mise/conf.d/dotfiles.toml (re-run it after a change). The machine's own
+# ~/.config/mise/config.toml wins over these, and so does a checkout's own
+# mise.toml, .ruby-version, .nvmrc, .node-version or rust-toolchain.toml.
+# mise owns every runtime: Rust comes per checkout (mise runs rustup itself),
+# and uv manages each project's Python.
 
 [tools]
 ruby = "4.0.10"

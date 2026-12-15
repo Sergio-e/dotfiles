@@ -357,6 +357,47 @@ ensure_rex_config() {
   fi
 }
 
+# ensure_mise_config <repo-relative source>: keep mise's global config out of
+# the dotfiles checkout. `mise use -g` (which Omarchy's Install > Development
+# runs) edits whichever file already lists the tool, through a symlink too, so
+# the shared tools are copied to conf.d/dotfiles.toml, not linked, and
+# refreshed on every run. ~/.config/mise/config.toml is the machine's own and
+# wins over them.
+ensure_mise_config() {
+  local src="$DOTFILES/$1" config="$HOME/.config/mise/config.toml"
+  local rel=".config/mise/conf.d/dotfiles.toml" tmp
+  local shared="$HOME/$rel"
+
+  # Before the old link goes, so the shared tools are never missing.
+  if [ ! -L "$shared" ] && cmp -s "$src" "$shared"; then
+    info "ok    ~/$rel"
+  else
+    mkdir -p "$(dirname "$shared")"
+    if [ -f "$shared" ] && [ ! -L "$shared" ]; then
+      (umask 077 && mkdir -p "$(dirname "$BACKUP/$rel")")
+      cp -p "$shared" "$BACKUP/$rel"
+      info "update ~/$rel (previous copy in ${BACKUP/#"$HOME"/\~}/$rel)"
+    else
+      info "copy  ~/$rel <- $1"
+    fi
+    tmp="$(mktemp "$shared.XXXXXX")"
+    cat "$src" > "$tmp"
+    chmod 644 "$tmp"
+    mv -f "$tmp" "$shared"
+  fi
+
+  prune "$config"
+  if [ -e "$config" ] || [ -L "$config" ]; then
+    info "ok    ~/.config/mise/config.toml"
+  else
+    cat > "$config" <<'MISE'
+# Machine-owned mise config: this machine's own tools and settings. They win
+# over the shared ones in conf.d/dotfiles.toml, which install.sh overwrites.
+MISE
+    info "set   ~/.config/mise/config.toml"
+  fi
+}
+
 # add_login_item <app name>: open /Applications/<app>.app at login (macOS).
 login_items=""
 login_items_loaded=0
@@ -425,7 +466,7 @@ case "$PLATFORM" in
     ensure_rex_config
     link config/herdr/config.toml "$HOME/.config/herdr/config.toml"
     link config/herdr/navigate.sh "$HOME/.config/herdr/navigate.sh"
-    link config/mise/config.toml  "$HOME/.config/mise/config.toml"
+    ensure_mise_config config/mise/config.toml
     link bash_profile             "$HOME/.bash_profile"
     link bashrc                   "$HOME/.bashrc"
     link homebrew/brew.env        "$BREW_CONFIG/brew.env"
@@ -439,7 +480,8 @@ case "$PLATFORM" in
     ensure_rex_config
     link config/herdr/config.toml "$HOME/.config/herdr/config.toml"
     link config/herdr/navigate.sh "$HOME/.config/herdr/navigate.sh"
-    link config/mise/config.toml  "$HOME/.config/mise/config.toml"
+    ensure_mise_config config/mise/config.toml
+    link omarchy/mise.toml        "$HOME/.config/mise/conf.d/omarchy.toml"
     # Omarchy owns the shell rc and the tmux config, so beyond the shared
     # links above only the desktop config is linked; ours are sourced from
     # the end of Omarchy's files. Link individual entries inside config/hypr
@@ -470,7 +512,7 @@ case "$PLATFORM" in
     prune "$HOME/.config/waybar"
     ;;
   debian|devbox)
-    link debian/mise.toml     "$HOME/.config/mise/config.toml"
+    ensure_mise_config debian/mise.toml
     if [ "$PLATFORM" = devbox ]; then
       link debian/mise-devbox.toml "$HOME/.config/mise/conf.d/devbox.toml"
     else
@@ -1153,7 +1195,7 @@ NEXT
   omarchy)
     cat <<'NEXT'
   Then:
-    - mise install   (Ruby, Node, uv, Betterleaks, agent-browser, Firecrawl, Heroku and Pi from config/mise/config.toml)
+    - mise install   (Ruby, Node, uv, Betterleaks, agent-browser, Firecrawl and Heroku from config/mise/config.toml)
     - ./install.sh   (re-run after `mise install` to enable the Betterleaks git hook)
     - Rex server: curl -fsSL https://pkgs.superlogical.com/rex/install.sh | sh && rex server install
     - firecrawl init   (signs in to Firecrawl and adds its skills to the agents)

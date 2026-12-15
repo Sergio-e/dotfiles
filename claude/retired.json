@@ -29,9 +29,19 @@
       }
     ]
   },
+  "permissions": {
+    "deny": [
+      "Read(~/.local/share/atuin/history.db)"
+    ]
+  },
   "sandbox": {
     "excludedCommands": [
       "docker compose *"
-    ]
+    ],
+    "filesystem": {
+      "denyRead": [
+        "~/.local/share/atuin/history.db"
+      ]
+    }
   }
 }
